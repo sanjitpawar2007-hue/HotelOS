@@ -1,0 +1,22 @@
+{
+  "name": "smartserve",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SmartServe - Premium Smart Restaurant Management SaaS",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "overrides": {
+    "rollup": "npm:@rollup/wasm-node@^4.70.0"
+  },
+  "scripts": {
+    "dev:web": "npm --workspace @smartserve/web run dev",
+    "build": "npm --workspace @smartserve/shared run build && npm --workspace @smartserve/web run build",
+    "build:web": "npm --workspace @smartserve/web run build",
+    "typecheck": "npm --workspace @smartserve/shared run typecheck && npm --workspace @smartserve/web run typecheck"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

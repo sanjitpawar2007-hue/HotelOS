@@ -1,0 +1,18 @@
+{
+  "name": "SmartServe Staff & Dining",
+  "short_name": "SmartServe",
+  "description": "Smart Restaurant Waiter PWA & Hospitality Operations",
+  "start_url": "/waiter",
+  "display": "standalone",
+  "background_color": "#F5EFE4",
+  "theme_color": "#102A25",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/icons/smartserve-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
