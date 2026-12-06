@@ -1,7 +1,7 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { BellRing, Clock, Receipt, ShoppingBag, UtensilsCrossed } from 'lucide-react';
-import { formatCurrency } from '@smartserve/shared';
+import { formatCurrency } from '@hotelos/shared';
 import { useDemoPreview } from '../../state/DemoPreviewContext';
 import { DemoBanner } from './DemoBanner';
 

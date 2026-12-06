@@ -1,22 +1,22 @@
 import { QRCodeSVG } from 'qrcode.react';
 import { Printer, RefreshCw } from 'lucide-react';
-import type { RestaurantTable } from '@smartserve/shared';
+import type { RestaurantTable } from '@hotelos/shared';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 
 export function QrCodeCard({
   table,
-  restaurantName,
-  restaurantSlug,
+  hotelName,
+  hotelSlug,
   onRotate,
 }: {
   table: RestaurantTable;
-  restaurantName: string;
-  restaurantSlug: string;
+  hotelName: string;
+  hotelSlug: string;
   onRotate?: (tableId: string) => void;
 }) {
   const origin = typeof window !== 'undefined' ? window.location.origin : 'https://smartserve.app';
-  const scanUrl = `${origin}/scan/${table.qrToken}?restaurant=${encodeURIComponent(restaurantSlug)}`;
+  const scanUrl = `${origin}/scan/${table.qrToken}?hotel=${encodeURIComponent(hotelSlug)}`;
 
   return (
     <Card className="flex flex-col items-center text-center">
@@ -43,7 +43,7 @@ export function QrCodeCard({
         />
       </div>
 
-      <p className="mt-2.5 text-[11px] font-semibold text-brand-forest">{restaurantName}</p>
+      <p className="mt-2.5 text-[11px] font-semibold text-brand-forest">{hotelName}</p>
       <p className="mt-0.5 max-w-[220px] truncate font-mono text-[10px] text-brand-muted">
         {table.qrToken}
       </p>

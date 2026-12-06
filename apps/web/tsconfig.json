@@ -6,7 +6,7 @@
     "noEmit": true,
     "paths": {
       "@/*": ["./src/*"],
-      "@smartserve/shared": ["../../packages/shared/src/index.ts"]
+      "@hotelos/shared": ["../../packages/shared/src/index.ts"]
     }
   },
   "include": ["src/**/*.ts", "src/**/*.tsx"]

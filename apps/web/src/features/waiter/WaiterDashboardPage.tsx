@@ -13,7 +13,7 @@ import {
   SERVICE_REQUEST_LABELS,
   type RestaurantTable,
   type ServiceRequestStatus,
-} from '@smartserve/shared';
+} from '@hotelos/shared';
 import { useDemoPreview } from '../../state/DemoPreviewContext';
 import { WaiterPwaShell } from '../../components/layout/WaiterPwaShell';
 import { Badge, StatusBadge } from '../../components/ui/Badge';

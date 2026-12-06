@@ -1,5 +1,5 @@
 {
-  "name": "@smartserve/web",
+  "name": "@hotelos/web",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -10,7 +10,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@smartserve/shared": "*",
+    "@hotelos/shared": "*",
     "@supabase/supabase-js": "^2.49.1",
     "lucide-react": "^0.475.0",
     "qrcode.react": "^4.2.0",

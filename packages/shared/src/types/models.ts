@@ -22,6 +22,7 @@ export interface SubscriptionPlan {
   code: SubscriptionTier;
   name: string;
   monthlyPriceCents: number;
+  setupFeeCents: number;
   maxTables: number;
   maxStaff: number;
   features: string[];

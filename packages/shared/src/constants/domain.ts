@@ -1,5 +1,6 @@
 export const ROLE_CODES = [
   'super_admin',
+  'hotel_admin',
   'restaurant_admin',
   'manager',
   'chef',

@@ -1,5 +1,5 @@
 import React from 'react';
-import type { DietaryType } from '@smartserve/shared';
+import type { DietaryType } from '@hotelos/shared';
 
 type BadgeTone = 'forest' | 'emerald' | 'amber' | 'neutral' | 'rose' | 'blue' | 'dark';
 

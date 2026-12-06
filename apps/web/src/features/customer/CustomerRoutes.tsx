@@ -25,7 +25,7 @@ import {
   type MenuItem,
   type PaymentMethod,
   type ServiceRequestType,
-} from '@smartserve/shared';
+} from '@hotelos/shared';
 import { useDemoPreview } from '../../state/DemoPreviewContext';
 import { CustomerShell } from '../../components/layout/CustomerShell';
 import { Badge, DemoDataBadge, DietaryBadge, StatusBadge } from '../../components/ui/Badge';

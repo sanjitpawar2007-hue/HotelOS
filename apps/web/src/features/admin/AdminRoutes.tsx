@@ -9,7 +9,7 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react';
-import { ROLE_CODES, type RoleCode } from '@smartserve/shared';
+import { ROLE_CODES, type RoleCode } from '@hotelos/shared';
 import { useDemoPreview } from '../../state/DemoPreviewContext';
 import {
   DashboardSidebarShell,
@@ -30,6 +30,8 @@ function AdminSettingsPage() {
     String(activeRestaurant.serviceChargePercent),
   );
   const [gstNumber, setGstNumber] = useState(activeRestaurant.gstNumber ?? '');
+  const [logoUrl, setLogoUrl] = useState(activeRestaurant.logoUrl ?? '');
+  const [receiptHeader, setReceiptHeader] = useState('Printable Guest Receipt');
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,19 +41,33 @@ function AdminSettingsPage() {
       taxRatePercent: Number(taxRate) || 0,
       serviceChargePercent: Number(serviceCharge) || 0,
       gstNumber: gstNumber.trim() || null,
+      logoUrl: logoUrl.trim() || null,
     });
   };
 
   return (
     <Card className="max-w-2xl">
-      <CardHeader
-        title="Restaurant Profile & Tax Configuration"
-        subtitle="Tenant-isolated branding, dining welcome copy, and tax rates"
-        className="mb-4"
-      />
+              <CardHeader
+          title="Hotel Profile & Tax Configuration"
+          subtitle="Tenant-isolated branding, dining welcome copy, and tax rates"
+          className="mb-4"
+        />
+        <div className="mb-4 flex items-center gap-3 rounded-xl border border-stone-200 bg-brand-ivory/40 p-3">
+          <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-brand-forest/10 text-brand-forest">
+            {logoUrl ? (
+              <img src={logoUrl} alt="Hotel Logo" className="h-10 w-10 rounded object-cover" />
+            ) : (
+              <Settings className="h-6 w-6" />
+            )}
+          </div>
+          <div className="flex-1">
+            <p className="text-xs font-semibold text-brand-ink">Logo Preview</p>
+            <p className="text-[11px] text-brand-muted">Enter a logo URL below to see it on receipts</p>
+          </div>
+        </div>
       <form onSubmit={handleSave} className="space-y-4 text-sm">
         <div>
-          <label className="block text-xs font-semibold text-brand-ink">Restaurant Name</label>
+          <label className="block text-xs font-semibold text-brand-ink">Hotel Name</label>
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -96,6 +112,24 @@ function AdminSettingsPage() {
               className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2 text-sm font-mono"
             />
           </div>
+          <div>
+            <label className="block text-xs font-semibold text-brand-ink">Logo URL</label>
+            <input
+              value={logoUrl}
+              onChange={(e) => setLogoUrl(e.target.value)}
+              placeholder="https://example.com/logo.png"
+              className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2 text-sm"
+            />
+          </div>
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-brand-ink">Receipt Header Text</label>
+          <input
+            value={receiptHeader}
+            onChange={(e) => setReceiptHeader(e.target.value)}
+            placeholder="Printable Guest Receipt"
+            className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2 text-sm"
+          />
         </div>
         <Button type="submit" variant="primary">
           Save Settings (UI Preview)
@@ -145,8 +179,8 @@ function AdminQrStudioPage() {
           <QrCodeCard
             key={table.id}
             table={table}
-            restaurantName={activeRestaurant.name}
-            restaurantSlug={activeRestaurant.slug}
+            hotelName={activeRestaurant.name}
+            hotelSlug={activeRestaurant.slug}
             onRotate={rotateTableQrPreview}
           />
         ))}
@@ -199,6 +233,19 @@ function AdminStaffPage() {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [roleCode, setRoleCode] = useState<RoleCode>('waiter');
+  const [roleFilter, setRoleFilter] = useState<RoleCode | 'all'>('all');
+
+  const ROLE_PERMISSIONS: Record<RoleCode, string> = {
+    hotel_admin: 'Full access: settings, staff, menu, billing, analytics',
+    restaurant_admin: 'Full access: settings, staff, menu, billing, analytics',
+    manager: 'Menu, orders, staff, analytics (no settings)',
+    waiter: 'Order management, table service, customer requests',
+    chef: 'Kitchen display, order preparation, course management',
+    super_admin: 'Platform-wide access (not assignable)',
+  };
+
+  const filteredStaff =
+    roleFilter === 'all' ? staff : staff.filter((m) => m.roleCode === roleFilter);
 
   const handleInvite = (e: React.FormEvent) => {
     e.preventDefault();
@@ -218,13 +265,29 @@ function AdminStaffPage() {
             Staff Accounts & Role-Based Permissions
           </h2>
           <p className="text-xs text-brand-muted">
-            Restaurant Admins manage staff scoped strictly to their own restaurant tenant.
+            Hotel Admins manage staff scoped strictly to their own hotel tenant.
           </p>
         </div>
         <Button variant="accent" onClick={() => setModalOpen(true)}>
           <UserPlus className="h-4 w-4" />
           Invite Staff Member
         </Button>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-semibold text-brand-ink">Filter by role:</span>
+        <select
+          value={roleFilter}
+          onChange={(e) => setRoleFilter(e.target.value as RoleCode | 'all')}
+          className="rounded-lg border border-stone-200 px-2.5 py-1 text-xs"
+        >
+          <option value="all">All Roles</option>
+          {ROLE_CODES.filter((r) => r !== 'super_admin').map((role) => (
+            <option key={role} value={role}>
+              {role.replace('_', ' ')}
+            </option>
+          ))}
+        </select>
       </div>
 
       <Card padded={false} className="overflow-hidden">
@@ -234,12 +297,14 @@ function AdminStaffPage() {
               <tr>
                 <th className="px-4 py-3">Staff Member</th>
                 <th className="px-4 py-3">Role</th>
+                <th className="px-4 py-3">Permissions</th>
                 <th className="px-4 py-3">Code</th>
                 <th className="px-4 py-3">Presence</th>
+                <th className="px-4 py-3">Status</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100">
-              {staff.map((m) => (
+              {filteredStaff.map((m) => (
                 <tr key={m.id}>
                   <td className="px-4 py-3">
                     <p className="font-bold text-brand-ink">{m.fullName}</p>
@@ -250,10 +315,18 @@ function AdminStaffPage() {
                       {m.roleCode.replace('_', ' ')}
                     </Badge>
                   </td>
+                  <td className="px-4 py-3 text-[11px] text-brand-muted">
+                    {ROLE_PERMISSIONS[m.roleCode]}
+                  </td>
                   <td className="px-4 py-3 font-mono">{m.staffCode}</td>
                   <td className="px-4 py-3">
                     <Badge tone={m.isOnline ? 'emerald' : 'neutral'}>
                       {m.isOnline ? 'Online' : 'Offline'}
+                    </Badge>
+                  </td>
+                  <td className="px-4 py-3">
+                    <Badge tone={m.isActive ? 'emerald' : 'amber'}>
+                      {m.isActive ? 'Active' : 'Suspended'}
                     </Badge>
                   </td>
                 </tr>
@@ -370,10 +443,12 @@ function AdminDevicesAndAuditPage() {
 }
 
 export function AdminRoutes() {
-  const { activeRestaurant } = useDemoPreview();
+  const { restaurants, activeRestaurant, updateRestaurantSettingsPreview } = useDemoPreview();
+  const [selectedRestaurantId, setSelectedRestaurantId] = useState(activeRestaurant.id);
+
   const navItems: SidebarNavItem[] = useMemo(
     () => [
-      { to: '/admin', label: 'Restaurant Settings', icon: <Settings className="h-4 w-4" />, end: true },
+      { to: '/admin', label: 'Hotel Settings', icon: <Settings className="h-4 w-4" />, end: true },
       { to: '/admin/qr', label: 'QR Code Studio', icon: <QrCode className="h-4 w-4" /> },
       { to: '/admin/staff', label: 'Staff & Roles', icon: <Users className="h-4 w-4" /> },
       { to: '/admin/devices', label: 'Hardware & Audit', icon: <Cpu className="h-4 w-4" /> },
@@ -381,18 +456,34 @@ export function AdminRoutes() {
     [],
   );
 
+  const selectedRestaurant = restaurants.find((r) => r.id === selectedRestaurantId) || activeRestaurant;
+
   return (
     <DashboardSidebarShell
-      portalTitle={activeRestaurant.name}
-      portalSubtitle="Restaurant Admin Portal"
+      portalTitle={selectedRestaurant.name}
+      portalSubtitle="Hotel Admin Portal"
       navItems={navItems}
       userLabel="Vikramaditya Rao"
-      userRoleLabel="Restaurant Admin · ADM-01"
+      userRoleLabel="Hotel Admin"
       headerActions={
-        <Badge tone="forest">
-          <Building2 className="h-3 w-3" />
-          Tenant Scoped
-        </Badge>
+        <div className="flex items-center gap-3">
+          <Badge tone="forest">
+            <Building2 className="h-3 w-3" />
+            Tenant Scoped
+          </Badge>
+          <select
+            value={selectedRestaurantId}
+            onChange={(e) => setSelectedRestaurantId(e.target.value)}
+            className="rounded-lg border border-stone-200 px-3 py-1.5 text-sm font-medium min-w-[150px]"
+            style={{ width: '200px' }}
+          >
+            {restaurants.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.name}
+              </option>
+            ))}
+          </select>
+        </div>
       }
     >
       <Routes>

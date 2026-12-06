@@ -35,6 +35,12 @@ const SuperAdminRoutes = React.lazy(() =>
     default: m.SuperAdminRoutes,
   })),
 );
+const CheckoutPage = React.lazy(() =>
+  import('./features/checkout/CheckoutPage').then((m) => ({ default: m.CheckoutPage })),
+);
+const CustomerPortalPage = React.lazy(() =>
+  import('./features/customer/CustomerPortalPage').then((m) => ({ default: m.CustomerPortalPage })),
+);
 
 function RouteLoadingFallback() {
   return (
@@ -64,6 +70,8 @@ export function App() {
             <Route path="/waiter" element={<WaiterDashboardPage />} />
             <Route path="/admin/*" element={<AdminRoutes />} />
             <Route path="/super-admin/*" element={<SuperAdminRoutes />} />
+            <Route path="/checkout" element={<CheckoutPage />} />
+    <Route path="/customer-portal" element={<CustomerPortalPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>

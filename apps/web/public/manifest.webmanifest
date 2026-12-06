@@ -1,15 +1,15 @@
 {
-  "name": "SmartServe Staff & Dining",
-  "short_name": "SmartServe",
-  "description": "Smart Restaurant Waiter PWA & Hospitality Operations",
-  "start_url": "/waiter",
+  "name": "HotelOS SaaS",
+  "short_name": "HotelOS",
+  "description": "Hotel Staff & Operations PWA",
+  "start_url": "/",
   "display": "standalone",
   "background_color": "#F5EFE4",
   "theme_color": "#102A25",
   "orientation": "portrait",
   "icons": [
     {
-      "src": "/icons/smartserve-mark.svg",
+      "src": "/icons/hotelos-mark.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"

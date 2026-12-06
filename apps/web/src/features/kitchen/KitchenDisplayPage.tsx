@@ -5,7 +5,7 @@ import {
   formatElapsedTime,
   sortCoursesByPriority,
   type Order,
-} from '@smartserve/shared';
+} from '@hotelos/shared';
 import { useDemoPreview } from '../../state/DemoPreviewContext';
 import { KdsShell } from '../../components/layout/KdsShell';
 import { Badge, DietaryBadge, StatusBadge } from '../../components/ui/Badge';

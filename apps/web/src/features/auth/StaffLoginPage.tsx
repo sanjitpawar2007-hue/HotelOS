@@ -58,7 +58,7 @@ export function StaffLoginPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="manager@restaurant.com"
+                placeholder="manager@hotel.com"
                 className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm"
               />
             </div>
@@ -96,6 +96,9 @@ export function StaffLoginPage() {
               </Button>
               <Button size="sm" variant="outline" onClick={() => navigate('/admin')}>
                 Admin View
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => navigate('/admin')}>
+                Hotel Admin View
               </Button>
             </div>
           </div>

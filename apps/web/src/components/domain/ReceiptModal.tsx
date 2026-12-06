@@ -1,5 +1,5 @@
 import { Printer } from 'lucide-react';
-import { formatCurrency, type Bill, type Order, type Restaurant } from '@smartserve/shared';
+import { formatCurrency, type Bill, type Order, type Restaurant } from '@hotelos/shared';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { DemoDataBadge, StatusBadge } from '../ui/Badge';
@@ -19,6 +19,7 @@ export function ReceiptModal({
   bill: Bill | null;
   orders: Order[];
 }) {
+  const logoUrl = restaurant.logoUrl;
   const allItems = orders.flatMap((o) => o.courses.flatMap((c) => c.items));
 
   return (
@@ -33,6 +34,11 @@ export function ReceiptModal({
           <div className="mb-1 flex justify-center">
             <DemoDataBadge label="DEMO RECEIPT" />
           </div>
+          {logoUrl ? (
+            <div className="mb-2 flex justify-center">
+              <img src={logoUrl} alt="Hotel Logo" className="h-12 w-auto rounded" />
+            </div>
+          ) : null}
           <h3 className="font-display text-lg font-extrabold text-brand-forest">
             {restaurant.name}
           </h3>

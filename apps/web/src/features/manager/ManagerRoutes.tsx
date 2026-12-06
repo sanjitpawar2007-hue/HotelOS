@@ -24,7 +24,7 @@ import {
   type DietaryType,
   type RestaurantTable,
   type ServiceRequestType,
-} from '@smartserve/shared';
+} from '@hotelos/shared';
 import { useDemoPreview } from '../../state/DemoPreviewContext';
 import {
   DashboardSidebarShell,

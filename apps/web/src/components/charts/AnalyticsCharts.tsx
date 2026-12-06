@@ -9,7 +9,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { formatCurrency, type AnalyticsSnapshot } from '@smartserve/shared';
+import { formatCurrency, type AnalyticsSnapshot } from '@hotelos/shared';
 import { Card, CardHeader } from '../ui/Card';
 import { DemoDataBadge } from '../ui/Badge';
 

@@ -4,7 +4,7 @@ import {
   sortCoursesByPriority,
   type CourseType,
   type Order,
-} from '@smartserve/shared';
+} from '@hotelos/shared';
 import { Badge, DietaryBadge, StatusBadge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 

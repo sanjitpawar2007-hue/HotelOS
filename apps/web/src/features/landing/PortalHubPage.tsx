@@ -3,6 +3,7 @@ import {
   ArrowRight,
   Building2,
   ChefHat,
+  CreditCard,
   Globe,
   LayoutDashboard,
   QrCode,
@@ -15,6 +16,19 @@ import { isSupabaseConfigured } from '../../lib/supabaseClient';
 import { BrandLogo } from '../../components/ui/EmptyState';
 import { Badge, DemoDataBadge } from '../../components/ui/Badge';
 import { Card } from '../../components/ui/Card';
+
+const PORTALS_EXTRA = [
+  {
+    to: '/checkout',
+    title: 'Hotel Subscription Checkout',
+    subtitle: 'Subscribe Your Hotel to a Plan',
+    description:
+      'Choose a subscription tier (Starter, Growth, or Enterprise), enter your hotel details, and complete checkout to activate your HotelOS account.',
+    icon: CreditCard,
+    accent: 'bg-brand-amber text-brand-forest',
+    tag: 'Billing',
+  },
+];
 
 const PORTALS = [
   {
@@ -29,8 +43,8 @@ const PORTALS = [
   },
   {
     to: '/manager',
-    title: 'Restaurant Manager',
-    subtitle: 'Floor Map, Live Orders, Staff Zones & Analytics',
+    title: 'Hotel Manager',
+    subtitle: 'Room Map, Live Bookings, Staff Zones & Analytics',
     description:
       'Monitor all tables, inspect course progression, assign waiter table zones, edit menu pricing/prep times, and test simulated hardware buttons.',
     icon: LayoutDashboard,
@@ -59,10 +73,10 @@ const PORTALS = [
   },
   {
     to: '/admin',
-    title: 'Restaurant Admin',
-    subtitle: 'QR Tent Studio, Staff Roles, Devices & Audit Trail',
+    title: 'Hotel Admin',
+    subtitle: 'Property Settings, Staff Roles, Devices & Audit Trail',
     description:
-      'Configure restaurant taxes/branding, generate & rotate printable table QR codes, manage staff roles, and inspect hardware registry & audit logs.',
+      'Configure hotel taxes/branding, generate & rotate printable room QR codes, manage staff roles, and inspect hardware registry & audit logs.',
     icon: ShieldCheck,
     accent: 'bg-brand-forest text-brand-amber',
     tag: 'Tenant Admin',
@@ -70,9 +84,9 @@ const PORTALS = [
   {
     to: '/super-admin',
     title: 'Super Admin Platform',
-    subtitle: 'Multi-Tenant Restaurants & Subscription Tiers',
+    subtitle: 'Multi-Tenant Hotels & Subscription Tiers',
     description:
-      'Oversee registered restaurants, toggle tenant status, and configure Starter, Growth, and Enterprise subscription plans.',
+      'Oversee registered hotels, toggle tenant status, and configure Starter, Growth, and Enterprise subscription plans.',
     icon: Globe,
     accent: 'bg-stone-800 text-white',
     tag: 'SaaS Control',
@@ -103,21 +117,21 @@ export function PortalHubPage() {
         <section className="relative overflow-hidden rounded-3xl bg-brand-forest text-white shadow-elevated">
           <img
             src="/images/hero-dining.jpg"
-            alt="SmartServe luxury restaurant interior"
+            alt="HotelOS luxury hotel interior"
             className="absolute inset-0 h-full w-full object-cover opacity-30"
           />
           <div className="relative z-10 grid gap-6 p-6 sm:p-10 lg:grid-cols-3 lg:items-center">
             <div className="lg:col-span-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-amber/20 px-3 py-1 text-xs font-bold text-brand-amber ring-1 ring-brand-amber/40">
                 <Sparkles className="h-3.5 w-3.5" />
-                Smart Restaurant Hospitality OS
+                Smart Hotel Management OS
               </span>
               <h1 className="mt-4 font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
                 {activeRestaurant.name}
               </h1>
               <p className="mt-2 max-w-2xl text-sm leading-relaxed text-stone-200 sm:text-base">
-                Unified QR dining, starter-priority kitchen orchestration, smartphone waiter routing,
-                and multi-tenant restaurant analytics — choose any persona workspace below to
+                Unified room management, guest services, housekeeping orchestration, smartphone staff routing,
+                and multi-tenant hotel analytics — choose any persona workspace below to
                 explore the interactive Phase 2 Design System & UI.
               </p>
             </div>
@@ -165,7 +179,7 @@ export function PortalHubPage() {
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {PORTALS.map((portal) => {
+            {[...PORTALS, ...PORTALS_EXTRA].map((portal) => {
               const Icon = portal.icon;
               return (
                 <Link key={portal.to} to={portal.to} className="group block">
@@ -212,7 +226,7 @@ export function PortalHubPage() {
                   Demo Environment Notice
                 </h3>
                 <p className="mt-0.5 text-xs text-brand-muted">
-                  Sample data shown represents <strong>{activeRestaurant.name}</strong> (INR ₹, 5% GST). No payments are marked verified on real gateways during UI Preview.
+                  Sample data shown represents <strong>{activeRestaurant.name}</strong> (INR ₹, 5% Hotel Tax). No payments are marked verified on real gateways during UI Preview.
                 </p>
               </div>
             </div>

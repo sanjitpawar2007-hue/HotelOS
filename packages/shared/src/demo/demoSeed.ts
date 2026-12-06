@@ -25,43 +25,46 @@ export const DEMO_PLANS: SubscriptionPlan[] = [
   {
     id: '00000000-0000-4000-8000-000000000101',
     code: 'starter',
-    name: 'Starter Bistro',
+    name: 'Starter Hotel',
     monthlyPriceCents: 4900,
+    setupFeeCents: 20000,
     maxTables: 15,
     maxStaff: 10,
-    features: ['QR Table Ordering', 'KDS Lite', 'Digital Billing'],
+    features: ['Room Management', 'Guest Check-in/out', 'Digital Billing', 'Basic Analytics'],
     isActive: true,
   },
   {
     id: '00000000-0000-4000-8000-000000000102',
     code: 'growth',
-    name: 'Growth Hospitality',
+    name: 'Growth Hotel',
     monthlyPriceCents: 11900,
+    setupFeeCents: 25000,
     maxTables: 50,
     maxStaff: 40,
-    features: ['Course Priority Engine', 'Waiter PWA Routing', 'Live Analytics', 'Hardware Bridge'],
+    features: ['Advanced Room Management', 'Housekeeping Module', 'Live Analytics', 'Staff Scheduling', 'Guest Portal'],
     isActive: true,
   },
   {
     id: '00000000-0000-4000-8000-000000000103',
     code: 'enterprise',
-    name: 'Enterprise Group',
+    name: 'Enterprise Chain',
     monthlyPriceCents: 24900,
+    setupFeeCents: 50000,
     maxTables: 200,
     maxStaff: 150,
-    features: ['Multi-Outlet Sync', 'Custom POS/ERP API', 'Dedicated SLA', 'Role Audit Exports'],
+    features: ['Multi-Property Sync', 'Custom API Integration', 'Dedicated SLA', 'Revenue Management', 'Role Audit Exports'],
     isActive: true,
   },
 ];
 
-export const DEMO_RESTAURANTS: Restaurant[] = [
+export const DEMO_HOTELS: Restaurant[] = [
   {
     id: '10000000-0000-4000-8000-000000000001',
-    name: 'Verandah Spice & Courtyard',
-    slug: 'verandah-spice',
+    name: 'Grand Palace Hotel',
+    slug: 'grand-palace-hotel',
     logoUrl: null,
     heroImageUrl: '/images/hero-dining.jpg',
-    welcomeMessage: 'Modern regional Indian & Asian dining crafted fresh to order. Scan, dine & pace your courses at your rhythm.',
+    welcomeMessage: 'Luxury hotel experience with premium room amenities and personalized guest services.',
     currency: 'INR',
     taxRatePercent: 5,
     serviceChargePercent: 0,
@@ -77,11 +80,11 @@ export const DEMO_RESTAURANTS: Restaurant[] = [
   },
   {
     id: '10000000-0000-4000-8000-000000000002',
-    name: 'Saffron & Cedar Brasseries',
-    slug: 'saffron-cedar',
+    name: 'Oceanview Suites',
+    slug: 'oceanview-suites',
     logoUrl: null,
     heroImageUrl: '/images/hero-dining.jpg',
-    welcomeMessage: 'Artisanal wood-fired kitchen and coastal spice bar.',
+    welcomeMessage: 'Coastal luxury suites with private balconies and ocean views.',
     currency: 'INR',
     taxRatePercent: 5,
     serviceChargePercent: 5,
@@ -97,8 +100,8 @@ export const DEMO_RESTAURANTS: Restaurant[] = [
   },
   {
     id: '10000000-0000-4000-8000-000000000003',
-    name: 'Kaveri Coastal Kitchen',
-    slug: 'kaveri-coastal',
+    name: 'Mountain View Resort',
+    slug: 'mountain-view-resort',
     logoUrl: null,
     heroImageUrl: '/images/hero-dining.jpg',
     welcomeMessage: 'Heritage South Indian tiffin and coastal grill.',
@@ -117,15 +120,15 @@ export const DEMO_RESTAURANTS: Restaurant[] = [
   },
 ];
 
-export const DEMO_RESTAURANT = DEMO_RESTAURANTS[0]!;
+export const DEMO_HOTEL = DEMO_HOTELS[0]!;
 
 export const DEMO_STAFF: StaffMember[] = [
   {
     id: '20000000-0000-4000-8000-000000000001',
-    restaurantId: DEMO_RESTAURANT.id,
+    restaurantId: DEMO_HOTEL.id,
     profileId: '21000000-0000-4000-8000-000000000001',
     fullName: 'Vikramaditya Rao',
-    email: 'vikram.admin@verandahspice.demo',
+    email: 'vikram.admin@grandpalace.hotel',
     phone: '+91 98450 11220',
     roleCode: 'restaurant_admin',
     staffCode: 'ADM-01',
@@ -136,10 +139,10 @@ export const DEMO_STAFF: StaffMember[] = [
   },
   {
     id: '20000000-0000-4000-8000-000000000002',
-    restaurantId: DEMO_RESTAURANT.id,
+    restaurantId: DEMO_HOTEL.id,
     profileId: '21000000-0000-4000-8000-000000000002',
     fullName: 'Meera Nair',
-    email: 'meera.manager@verandahspice.demo',
+    email: 'meera.manager@oceanviewsuites.hotel',
     phone: '+91 98450 22331',
     roleCode: 'manager',
     staffCode: 'MGR-01',
@@ -150,10 +153,10 @@ export const DEMO_STAFF: StaffMember[] = [
   },
   {
     id: '20000000-0000-4000-8000-000000000003',
-    restaurantId: DEMO_RESTAURANT.id,
+    restaurantId: DEMO_HOTEL.id,
     profileId: '21000000-0000-4000-8000-000000000003',
     fullName: 'Chef Kabir Deshmukh',
-    email: 'kabir.chef@verandahspice.demo',
+    email: 'kabir.chef@mountainviewresort.hotel',
     phone: '+91 98450 33442',
     roleCode: 'chef',
     staffCode: 'CHF-01',
@@ -164,10 +167,10 @@ export const DEMO_STAFF: StaffMember[] = [
   },
   {
     id: '20000000-0000-4000-8000-000000000004',
-    restaurantId: DEMO_RESTAURANT.id,
+    restaurantId: DEMO_HOTEL.id,
     profileId: '21000000-0000-4000-8000-000000000004',
     fullName: 'Aarav Sharma',
-    email: 'aarav.waiter@verandahspice.demo',
+    email: 'aarav.waiter@grandpalace.hotel',
     phone: '+91 98450 44553',
     roleCode: 'waiter',
     staffCode: 'WTR-A',
@@ -184,10 +187,10 @@ export const DEMO_STAFF: StaffMember[] = [
   },
   {
     id: '20000000-0000-4000-8000-000000000005',
-    restaurantId: DEMO_RESTAURANT.id,
+    restaurantId: DEMO_HOTEL.id,
     profileId: '21000000-0000-4000-8000-000000000005',
     fullName: 'Rohan Verma',
-    email: 'rohan.waiter@verandahspice.demo',
+    email: 'rohan.waiter@oceanviewsuites.hotel',
     phone: '+91 98450 55664',
     roleCode: 'waiter',
     staffCode: 'WTR-B',
@@ -203,10 +206,10 @@ export const DEMO_STAFF: StaffMember[] = [
   },
   {
     id: '20000000-0000-4000-8000-000000000006',
-    restaurantId: DEMO_RESTAURANT.id,
+    restaurantId: DEMO_HOTEL.id,
     profileId: '21000000-0000-4000-8000-000000000006',
     fullName: 'Priya Menon',
-    email: 'priya.waiter@verandahspice.demo',
+    email: 'priya.waiter@mountainviewresort.hotel',
     phone: '+91 98450 66775',
     roleCode: 'waiter',
     staffCode: 'WTR-C',
@@ -229,9 +232,9 @@ export const DEMO_TABLES: RestaurantTable[] = Array.from({ length: 12 }, (_, idx
   const status = num === 11 ? 'reserved' : num === 12 ? 'cleaning' : occupiedNumbers.has(num) ? 'occupied' : 'available';
   return {
     id: `30000000-0000-4000-8000-${String(num).padStart(12, '0')}`,
-    restaurantId: DEMO_RESTAURANT.id,
+    restaurantId: DEMO_HOTEL.id,
     tableNumber: padded,
-    label: `Table ${padded}`,
+    label: `Room ${padded}`,
     zone,
     capacity: num % 4 === 0 ? 6 : num % 2 === 0 ? 4 : 2,
     qrToken: `vsc-qr-table-${padded}-v1`,
@@ -251,7 +254,7 @@ export const DEMO_WAITER_ASSIGNMENTS: WaiterAssignment[] = DEMO_TABLES.map((t, i
         : DEMO_STAFF[5]!.id;
   return {
     id: `35000000-0000-4000-8000-${String(idx + 1).padStart(12, '0')}`,
-    restaurantId: DEMO_RESTAURANT.id,
+    restaurantId: DEMO_HOTEL.id,
     tableId: t.id,
     waiterMemberId: waiterId,
     shiftLabel: 'Evening Dinner',
@@ -263,7 +266,7 @@ export const DEMO_WAITER_ASSIGNMENTS: WaiterAssignment[] = DEMO_TABLES.map((t, i
 export const DEMO_TABLE_SESSIONS: TableSession[] = [
   {
     id: '40000000-0000-4000-8000-000000000005',
-    restaurantId: DEMO_RESTAURANT.id,
+    restaurantId: DEMO_HOTEL.id,
     tableId: DEMO_TABLES[4]!.id, // Table 05
     sessionCode: 'SESS-T05-942',
     status: 'active',
@@ -274,7 +277,7 @@ export const DEMO_TABLE_SESSIONS: TableSession[] = [
   },
   {
     id: '40000000-0000-4000-8000-000000000002',
-    restaurantId: DEMO_RESTAURANT.id,
+    restaurantId: DEMO_HOTEL.id,
     tableId: DEMO_TABLES[1]!.id, // Table 02
     sessionCode: 'SESS-T02-938',
     status: 'active',
@@ -285,7 +288,7 @@ export const DEMO_TABLE_SESSIONS: TableSession[] = [
   },
   {
     id: '40000000-0000-4000-8000-000000000007',
-    restaurantId: DEMO_RESTAURANT.id,
+    restaurantId: DEMO_HOTEL.id,
     tableId: DEMO_TABLES[6]!.id, // Table 07
     sessionCode: 'SESS-T07-940',
     status: 'billing',
@@ -296,7 +299,7 @@ export const DEMO_TABLE_SESSIONS: TableSession[] = [
   },
   {
     id: '40000000-0000-4000-8000-000000000008',
-    restaurantId: DEMO_RESTAURANT.id,
+    restaurantId: DEMO_HOTEL.id,
     tableId: DEMO_TABLES[7]!.id, // Table 08
     sessionCode: 'SESS-T08-944',
     status: 'active',
@@ -310,7 +313,7 @@ export const DEMO_TABLE_SESSIONS: TableSession[] = [
 export const DEMO_GUEST_SESSIONS: GuestSession[] = [
   {
     id: '45000000-0000-4000-8000-000000000001',
-    restaurantId: DEMO_RESTAURANT.id,
+    restaurantId: DEMO_HOTEL.id,
     tableSessionId: DEMO_TABLE_SESSIONS[0]!.id,
     displayName: 'Guest 1 (Ananya)',
     lastActiveAt: minsAgo(1),
@@ -318,28 +321,28 @@ export const DEMO_GUEST_SESSIONS: GuestSession[] = [
   },
   {
     id: '45000000-0000-4000-8000-000000000002',
-    restaurantId: DEMO_RESTAURANT.id,
+    restaurantId: DEMO_HOTEL.id,
     tableSessionId: DEMO_TABLE_SESSIONS[0]!.id,
-    displayName: 'Guest 2 (Rohan)',
+    displayName: 'Guest 2 (Ananya)',
     lastActiveAt: minsAgo(3),
     createdAt: minsAgo(20),
   },
 ];
 
 export const DEMO_CATEGORIES: MenuCategory[] = [
-  { id: '50000000-0000-4000-8000-000000000001', restaurantId: DEMO_RESTAURANT.id, name: 'Starters', slug: 'starters', defaultCourse: 'starters', sortOrder: 1, isActive: true },
-  { id: '50000000-0000-4000-8000-000000000002', restaurantId: DEMO_RESTAURANT.id, name: 'Main Course', slug: 'main-course', defaultCourse: 'main_course', sortOrder: 2, isActive: true },
-  { id: '50000000-0000-4000-8000-000000000003', restaurantId: DEMO_RESTAURANT.id, name: 'Indian', slug: 'indian', defaultCourse: 'main_course', sortOrder: 3, isActive: true },
-  { id: '50000000-0000-4000-8000-000000000004', restaurantId: DEMO_RESTAURANT.id, name: 'Chinese', slug: 'chinese', defaultCourse: 'starters', sortOrder: 4, isActive: true },
-  { id: '50000000-0000-4000-8000-000000000005', restaurantId: DEMO_RESTAURANT.id, name: 'South Indian', slug: 'south-indian', defaultCourse: 'main_course', sortOrder: 5, isActive: true },
-  { id: '50000000-0000-4000-8000-000000000006', restaurantId: DEMO_RESTAURANT.id, name: 'Beverages', slug: 'beverages', defaultCourse: 'starters', sortOrder: 6, isActive: true },
-  { id: '50000000-0000-4000-8000-000000000007', restaurantId: DEMO_RESTAURANT.id, name: 'Desserts', slug: 'desserts', defaultCourse: 'desserts', sortOrder: 7, isActive: true },
+  { id: '50000000-0000-4000-8000-000000000001', restaurantId: DEMO_HOTEL.id, name: 'Starters', slug: 'starters', defaultCourse: 'starters', sortOrder: 1, isActive: true },
+  { id: '50000000-0000-4000-8000-000000000002', restaurantId: DEMO_HOTEL.id, name: 'Main Course', slug: 'main-course', defaultCourse: 'main_course', sortOrder: 2, isActive: true },
+  { id: '50000000-0000-4000-8000-000000000003', restaurantId: DEMO_HOTEL.id, name: 'Indian', slug: 'indian', defaultCourse: 'main_course', sortOrder: 3, isActive: true },
+  { id: '50000000-0000-4000-8000-000000000004', restaurantId: DEMO_HOTEL.id, name: 'Chinese', slug: 'chinese', defaultCourse: 'starters', sortOrder: 4, isActive: true },
+  { id: '50000000-0000-4000-8000-000000000005', restaurantId: DEMO_HOTEL.id, name: 'South Indian', slug: 'south-indian', defaultCourse: 'main_course', sortOrder: 5, isActive: true },
+  { id: '50000000-0000-4000-8000-000000000006', restaurantId: DEMO_HOTEL.id, name: 'Beverages', slug: 'beverages', defaultCourse: 'starters', sortOrder: 6, isActive: true },
+  { id: '50000000-0000-4000-8000-000000000007', restaurantId: DEMO_HOTEL.id, name: 'Desserts', slug: 'desserts', defaultCourse: 'desserts', sortOrder: 7, isActive: true },
 ];
 
 export const DEMO_MENU_ITEMS: MenuItem[] = [
   {
     id: '60000000-0000-4000-8000-000000000001',
-    restaurantId: DEMO_RESTAURANT.id,
+    restaurantId: DEMO_HOTEL.id,
     categoryId: DEMO_CATEGORIES[0]!.id,
     name: 'Smoked Paneer Tikka',
     description: 'Charcoal-roasted malai cottage cheese marinated in Kashmiri chili, hung curd & roasted cumin, served with mint chutney.',
@@ -356,9 +359,9 @@ export const DEMO_MENU_ITEMS: MenuItem[] = [
   },
   {
     id: '60000000-0000-4000-8000-000000000002',
-    restaurantId: DEMO_RESTAURANT.id,
+    restaurantId: DEMO_HOTEL.id,
     categoryId: DEMO_CATEGORIES[3]!.id,
-    name: 'Crispy Veg Manchurian',
+    name: 'Executive Room Booking',
     description: 'Hand-rolled vegetable dumplings tossed in aged soy, burnt garlic & spring onion reduction.',
     price: 295,
     imageUrl: '/images/menu/veg-manchurian.jpg',
@@ -373,9 +376,9 @@ export const DEMO_MENU_ITEMS: MenuItem[] = [
   },
   {
     id: '60000000-0000-4000-8000-000000000003',
-    restaurantId: DEMO_RESTAURANT.id,
+    restaurantId: DEMO_HOTEL.id,
     categoryId: DEMO_CATEGORIES[0]!.id,
-    name: 'Pepper Chicken Skewers',
+    name: 'Premium Room Upgrade',
     description: 'Tellicherry black pepper & curry leaf glazed free-range chicken bites seared over wood embers.',
     price: 390,
     imageUrl: '/images/menu/butter-chicken.jpg',
@@ -390,7 +393,7 @@ export const DEMO_MENU_ITEMS: MenuItem[] = [
   },
   {
     id: '60000000-0000-4000-8000-000000000004',
-    restaurantId: DEMO_RESTAURANT.id,
+    restaurantId: DEMO_HOTEL.id,
     categoryId: DEMO_CATEGORIES[1]!.id,
     name: 'Paneer Butter Masala',
     description: 'Simmered heirloom tomato & cashew makhani gravy finished with cultured butter and kasuri methi.',
@@ -407,7 +410,7 @@ export const DEMO_MENU_ITEMS: MenuItem[] = [
   },
   {
     id: '60000000-0000-4000-8000-000000000005',
-    restaurantId: DEMO_RESTAURANT.id,
+    restaurantId: DEMO_HOTEL.id,
     categoryId: DEMO_CATEGORIES[2]!.id,
     name: 'Tandoori Butter Roti',
     description: 'Stone-ground whole wheat flatbread baked crisp in clay tandoor and brushed with white butter.',
@@ -424,9 +427,9 @@ export const DEMO_MENU_ITEMS: MenuItem[] = [
   },
   {
     id: '60000000-0000-4000-8000-000000000006',
-    restaurantId: DEMO_RESTAURANT.id,
+    restaurantId: DEMO_HOTEL.id,
     categoryId: DEMO_CATEGORIES[2]!.id,
-    name: 'Murgh Makhani (Butter Chicken)',
+    name: 'Presidential Suite Feast',
     description: 'Charcoal-grilled chicken tikka folded into slow-cooked velvety tomato butter sauce.',
     price: 440,
     imageUrl: '/images/menu/butter-chicken.jpg',
@@ -441,9 +444,9 @@ export const DEMO_MENU_ITEMS: MenuItem[] = [
   },
   {
     id: '60000000-0000-4000-8000-000000000007',
-    restaurantId: DEMO_RESTAURANT.id,
+    restaurantId: DEMO_HOTEL.id,
     categoryId: DEMO_CATEGORIES[4]!.id,
-    name: 'Ghee Roast Masala Dosa',
+    name: 'Presidential Breakfast',
     description: 'Fermented heritage rice crepe roasted in clarified butter with spiced potato masala, coconut chutney & sambar.',
     price: 260,
     imageUrl: '/images/menu/masala-dosa.jpg',
@@ -458,9 +461,9 @@ export const DEMO_MENU_ITEMS: MenuItem[] = [
   },
   {
     id: '60000000-0000-4000-8000-000000000008',
-    restaurantId: DEMO_RESTAURANT.id,
+    restaurantId: DEMO_HOTEL.id,
     categoryId: DEMO_CATEGORIES[3]!.id,
-    name: 'Wok Burnt Garlic Hakka Noodles',
+    name: 'Corporate Event Catering',
     description: 'Hand-tossed noodles with crisp bell peppers, shiitake mushrooms, and aromatic garlic chili oil.',
     price: 310,
     imageUrl: '/images/menu/veg-manchurian.jpg',
@@ -475,9 +478,9 @@ export const DEMO_MENU_ITEMS: MenuItem[] = [
   },
   {
     id: '60000000-0000-4000-8000-000000000009',
-    restaurantId: DEMO_RESTAURANT.id,
+    restaurantId: DEMO_HOTEL.id,
     categoryId: DEMO_CATEGORIES[5]!.id,
-    name: 'Saffron Alphonso Mango Lassi',
+    name: 'Executive Lounge Refreshment',
     description: 'Chilled artisanal yogurt churned with Ratnagiri mango pulp, green cardamom & Kashmir saffron strands.',
     price: 185,
     imageUrl: '/images/menu/mango-cooler.jpg',
@@ -492,9 +495,9 @@ export const DEMO_MENU_ITEMS: MenuItem[] = [
   },
   {
     id: '60000000-0000-4000-8000-000000000010',
-    restaurantId: DEMO_RESTAURANT.id,
+    restaurantId: DEMO_HOTEL.id,
     categoryId: DEMO_CATEGORIES[6]!.id,
-    name: 'Warm Saffron Gulab Jamun',
+    name: 'Royal Suite Dessert',
     description: 'Golden khoya dumplings steeped in rose-cardamom syrup, crowned with roasted Iranian pistachios.',
     price: 195,
     imageUrl: '/images/menu/gulab-jamun.jpg',
@@ -512,7 +515,7 @@ export const DEMO_MENU_ITEMS: MenuItem[] = [
 export const DEMO_ORDERS: Order[] = [
   {
     id: '70000000-0000-4000-8000-000000000001',
-    restaurantId: DEMO_RESTAURANT.id,
+    restaurantId: DEMO_HOTEL.id,
     tableId: DEMO_TABLES[4]!.id,
     tableNumber: '05',
     tableSessionId: DEMO_TABLE_SESSIONS[0]!.id,
@@ -533,7 +536,7 @@ export const DEMO_ORDERS: Order[] = [
     courses: [
       {
         id: '71000000-0000-4000-8000-000000000001',
-        restaurantId: DEMO_RESTAURANT.id,
+        restaurantId: DEMO_HOTEL.id,
         orderId: '70000000-0000-4000-8000-000000000001',
         courseType: 'starters',
         priorityRank: 1,
@@ -549,7 +552,7 @@ export const DEMO_ORDERS: Order[] = [
         items: [
           {
             id: '72000000-0000-4000-8000-000000000001',
-            restaurantId: DEMO_RESTAURANT.id,
+            restaurantId: DEMO_HOTEL.id,
             orderId: '70000000-0000-4000-8000-000000000001',
             orderCourseId: '71000000-0000-4000-8000-000000000001',
             menuItemId: DEMO_MENU_ITEMS[0]!.id,
@@ -563,7 +566,7 @@ export const DEMO_ORDERS: Order[] = [
           },
           {
             id: '72000000-0000-4000-8000-000000000002',
-            restaurantId: DEMO_RESTAURANT.id,
+            restaurantId: DEMO_HOTEL.id,
             orderId: '70000000-0000-4000-8000-000000000001',
             orderCourseId: '71000000-0000-4000-8000-000000000001',
             menuItemId: DEMO_MENU_ITEMS[1]!.id,
@@ -579,7 +582,7 @@ export const DEMO_ORDERS: Order[] = [
       },
       {
         id: '71000000-0000-4000-8000-000000000002',
-        restaurantId: DEMO_RESTAURANT.id,
+        restaurantId: DEMO_HOTEL.id,
         orderId: '70000000-0000-4000-8000-000000000001',
         courseType: 'main_course',
         priorityRank: 2,
@@ -595,7 +598,7 @@ export const DEMO_ORDERS: Order[] = [
         items: [
           {
             id: '72000000-0000-4000-8000-000000000003',
-            restaurantId: DEMO_RESTAURANT.id,
+            restaurantId: DEMO_HOTEL.id,
             orderId: '70000000-0000-4000-8000-000000000001',
             orderCourseId: '71000000-0000-4000-8000-000000000002',
             menuItemId: DEMO_MENU_ITEMS[3]!.id,
@@ -609,7 +612,7 @@ export const DEMO_ORDERS: Order[] = [
           },
           {
             id: '72000000-0000-4000-8000-000000000004',
-            restaurantId: DEMO_RESTAURANT.id,
+            restaurantId: DEMO_HOTEL.id,
             orderId: '70000000-0000-4000-8000-000000000001',
             orderCourseId: '71000000-0000-4000-8000-000000000002',
             menuItemId: DEMO_MENU_ITEMS[4]!.id,
@@ -625,7 +628,7 @@ export const DEMO_ORDERS: Order[] = [
       },
       {
         id: '71000000-0000-4000-8000-000000000003',
-        restaurantId: DEMO_RESTAURANT.id,
+        restaurantId: DEMO_HOTEL.id,
         orderId: '70000000-0000-4000-8000-000000000001',
         courseType: 'desserts',
         priorityRank: 3,
@@ -641,7 +644,7 @@ export const DEMO_ORDERS: Order[] = [
         items: [
           {
             id: '72000000-0000-4000-8000-000000000005',
-            restaurantId: DEMO_RESTAURANT.id,
+            restaurantId: DEMO_HOTEL.id,
             orderId: '70000000-0000-4000-8000-000000000001',
             orderCourseId: '71000000-0000-4000-8000-000000000003',
             menuItemId: DEMO_MENU_ITEMS[9]!.id,
@@ -659,7 +662,7 @@ export const DEMO_ORDERS: Order[] = [
   },
   {
     id: '70000000-0000-4000-8000-000000000002',
-    restaurantId: DEMO_RESTAURANT.id,
+    restaurantId: DEMO_HOTEL.id,
     tableId: DEMO_TABLES[4]!.id,
     tableNumber: '05',
     tableSessionId: DEMO_TABLE_SESSIONS[0]!.id,
@@ -680,7 +683,7 @@ export const DEMO_ORDERS: Order[] = [
     courses: [
       {
         id: '71000000-0000-4000-8000-000000000004',
-        restaurantId: DEMO_RESTAURANT.id,
+        restaurantId: DEMO_HOTEL.id,
         orderId: '70000000-0000-4000-8000-000000000002',
         courseType: 'starters',
         priorityRank: 1,
@@ -696,7 +699,7 @@ export const DEMO_ORDERS: Order[] = [
         items: [
           {
             id: '72000000-0000-4000-8000-000000000006',
-            restaurantId: DEMO_RESTAURANT.id,
+            restaurantId: DEMO_HOTEL.id,
             orderId: '70000000-0000-4000-8000-000000000002',
             orderCourseId: '71000000-0000-4000-8000-000000000004',
             menuItemId: DEMO_MENU_ITEMS[8]!.id,
@@ -714,7 +717,7 @@ export const DEMO_ORDERS: Order[] = [
   },
   {
     id: '70000000-0000-4000-8000-000000000003',
-    restaurantId: DEMO_RESTAURANT.id,
+    restaurantId: DEMO_HOTEL.id,
     tableId: DEMO_TABLES[1]!.id,
     tableNumber: '02',
     tableSessionId: DEMO_TABLE_SESSIONS[1]!.id,
@@ -735,7 +738,7 @@ export const DEMO_ORDERS: Order[] = [
     courses: [
       {
         id: '71000000-0000-4000-8000-000000000005',
-        restaurantId: DEMO_RESTAURANT.id,
+        restaurantId: DEMO_HOTEL.id,
         orderId: '70000000-0000-4000-8000-000000000003',
         courseType: 'starters',
         priorityRank: 1,
@@ -751,7 +754,7 @@ export const DEMO_ORDERS: Order[] = [
         items: [
           {
             id: '72000000-0000-4000-8000-000000000007',
-            restaurantId: DEMO_RESTAURANT.id,
+            restaurantId: DEMO_HOTEL.id,
             orderId: '70000000-0000-4000-8000-000000000003',
             orderCourseId: '71000000-0000-4000-8000-000000000005',
             menuItemId: DEMO_MENU_ITEMS[2]!.id,
@@ -767,7 +770,7 @@ export const DEMO_ORDERS: Order[] = [
       },
       {
         id: '71000000-0000-4000-8000-000000000006',
-        restaurantId: DEMO_RESTAURANT.id,
+        restaurantId: DEMO_HOTEL.id,
         orderId: '70000000-0000-4000-8000-000000000003',
         courseType: 'main_course',
         priorityRank: 2,
@@ -783,7 +786,7 @@ export const DEMO_ORDERS: Order[] = [
         items: [
           {
             id: '72000000-0000-4000-8000-000000000008',
-            restaurantId: DEMO_RESTAURANT.id,
+            restaurantId: DEMO_HOTEL.id,
             orderId: '70000000-0000-4000-8000-000000000003',
             orderCourseId: '71000000-0000-4000-8000-000000000006',
             menuItemId: DEMO_MENU_ITEMS[5]!.id,
@@ -804,7 +807,7 @@ export const DEMO_ORDERS: Order[] = [
 export const DEMO_SERVICE_REQUESTS: ServiceRequest[] = [
   {
     id: '80000000-0000-4000-8000-000000000001',
-    restaurantId: DEMO_RESTAURANT.id,
+    restaurantId: DEMO_HOTEL.id,
     tableId: DEMO_TABLES[4]!.id,
     tableNumber: '05',
     tableSessionId: DEMO_TABLE_SESSIONS[0]!.id,
@@ -824,7 +827,7 @@ export const DEMO_SERVICE_REQUESTS: ServiceRequest[] = [
   },
   {
     id: '80000000-0000-4000-8000-000000000002',
-    restaurantId: DEMO_RESTAURANT.id,
+    restaurantId: DEMO_HOTEL.id,
     tableId: DEMO_TABLES[1]!.id,
     tableNumber: '02',
     tableSessionId: DEMO_TABLE_SESSIONS[1]!.id,
@@ -844,7 +847,7 @@ export const DEMO_SERVICE_REQUESTS: ServiceRequest[] = [
   },
   {
     id: '80000000-0000-4000-8000-000000000003',
-    restaurantId: DEMO_RESTAURANT.id,
+    restaurantId: DEMO_HOTEL.id,
     tableId: DEMO_TABLES[6]!.id,
     tableNumber: '07',
     tableSessionId: DEMO_TABLE_SESSIONS[2]!.id,
@@ -867,7 +870,7 @@ export const DEMO_SERVICE_REQUESTS: ServiceRequest[] = [
 export const DEMO_DEVICES: TableDevice[] = [
   {
     id: '85000000-0000-4000-8000-000000000001',
-    restaurantId: DEMO_RESTAURANT.id,
+    restaurantId: DEMO_HOTEL.id,
     tableId: DEMO_TABLES[4]!.id,
     tableNumber: '05',
     deviceUid: 'SS-BTN-T05-0091',
@@ -883,7 +886,7 @@ export const DEMO_DEVICES: TableDevice[] = [
   },
   {
     id: '85000000-0000-4000-8000-000000000002',
-    restaurantId: DEMO_RESTAURANT.id,
+    restaurantId: DEMO_HOTEL.id,
     tableId: DEMO_TABLES[1]!.id,
     tableNumber: '02',
     deviceUid: 'SS-BTN-T02-0044',
@@ -902,7 +905,7 @@ export const DEMO_DEVICES: TableDevice[] = [
 export const DEMO_BILLS: Bill[] = [
   {
     id: '90000000-0000-4000-8000-000000000001',
-    restaurantId: DEMO_RESTAURANT.id,
+    restaurantId: DEMO_HOTEL.id,
     tableSessionId: DEMO_TABLE_SESSIONS[0]!.id,
     billNumber: 'INV-2026-0419',
     subtotal: 1995,
@@ -916,7 +919,7 @@ export const DEMO_BILLS: Bill[] = [
   },
   {
     id: '90000000-0000-4000-8000-000000000002',
-    restaurantId: DEMO_RESTAURANT.id,
+    restaurantId: DEMO_HOTEL.id,
     tableSessionId: DEMO_TABLE_SESSIONS[2]!.id,
     billNumber: 'INV-2026-0418',
     subtotal: 2480,
@@ -933,7 +936,7 @@ export const DEMO_BILLS: Bill[] = [
 export const DEMO_PAYMENTS: Payment[] = [
   {
     id: '91000000-0000-4000-8000-000000000001',
-    restaurantId: DEMO_RESTAURANT.id,
+    restaurantId: DEMO_HOTEL.id,
     billId: DEMO_BILLS[1]!.id,
     tableSessionId: DEMO_TABLE_SESSIONS[2]!.id,
     method: 'upi',
@@ -950,7 +953,7 @@ export const DEMO_PAYMENTS: Payment[] = [
 export const DEMO_AUDIT_LOGS: AuditLog[] = [
   {
     id: '95000000-0000-4000-8000-000000000001',
-    restaurantId: DEMO_RESTAURANT.id,
+    restaurantId: DEMO_HOTEL.id,
     actorName: 'Meera Nair',
     actorRole: 'manager',
     action: 'discount.applied',
@@ -961,7 +964,7 @@ export const DEMO_AUDIT_LOGS: AuditLog[] = [
   },
   {
     id: '95000000-0000-4000-8000-000000000002',
-    restaurantId: DEMO_RESTAURANT.id,
+    restaurantId: DEMO_HOTEL.id,
     actorName: 'Meera Nair',
     actorRole: 'manager',
     action: 'hardware.simulated',
@@ -972,7 +975,7 @@ export const DEMO_AUDIT_LOGS: AuditLog[] = [
   },
   {
     id: '95000000-0000-4000-8000-000000000003',
-    restaurantId: DEMO_RESTAURANT.id,
+    restaurantId: DEMO_HOTEL.id,
     actorName: 'Chef Kabir Deshmukh',
     actorRole: 'chef',
     action: 'order.accepted',

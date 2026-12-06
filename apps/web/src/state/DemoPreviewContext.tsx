@@ -12,8 +12,8 @@ import {
   DEMO_ORDERS,
   DEMO_PAYMENTS,
   DEMO_PLANS,
-  DEMO_RESTAURANT,
-  DEMO_RESTAURANTS,
+  DEMO_HOTEL,
+  DEMO_HOTELS,
   DEMO_SERVICE_REQUESTS,
   DEMO_STAFF,
   DEMO_TABLE_SESSIONS,
@@ -48,7 +48,7 @@ import {
   type TableDevice,
   type TableSession,
   type WaiterAssignment,
-} from '@smartserve/shared';
+} from '@hotelos/shared';
 import { useToast } from '../components/ui/Toast';
 import { playKitchenChime } from '../lib/audioAlert';
 
@@ -115,6 +115,7 @@ interface DemoPreviewContextValue {
   applyDemoDiscountPreview: (billId: string, discountAmount: number, reason: string) => void;
   closeTableSessionPreview: (tableId: string) => void;
   toggleRestaurantStatusPreview: (restaurantId: string) => void;
+  addHotelPreview: (hotelName: string, planId: string) => void;
 }
 
 const DemoPreviewContext = createContext<DemoPreviewContextValue | null>(null);
@@ -122,7 +123,7 @@ const DemoPreviewContext = createContext<DemoPreviewContextValue | null>(null);
 export function DemoPreviewProvider({ children }: { children: React.ReactNode }) {
   const { pushToast } = useToast();
 
-  const [restaurants, setRestaurants] = useState<Restaurant[]>(DEMO_RESTAURANTS);
+  const [restaurants, setRestaurants] = useState<Restaurant[]>(DEMO_HOTELS);
   const [plans] = useState<SubscriptionPlan[]>(DEMO_PLANS);
   const [tables, setTables] = useState<RestaurantTable[]>(DEMO_TABLES);
   const [tableSessions, setTableSessions] = useState<TableSession[]>(DEMO_TABLE_SESSIONS);
@@ -803,6 +804,65 @@ export function DemoPreviewProvider({ children }: { children: React.ReactNode })
     [pushToast],
   );
 
+  const addHotelPreview = useCallback(
+    (hotelName: string, planId: string) => {
+      const slug = hotelName
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '');
+      const newHotel: Restaurant = {
+        id: crypto.randomUUID(),
+        name: hotelName,
+        slug,
+        logoUrl: null,
+        heroImageUrl: null,
+        welcomeMessage: 'Welcome to ' + hotelName + '!',
+        currency: 'INR',
+        taxRatePercent: 5,
+        serviceChargePercent: 0,
+        gstNumber: null,
+        address: null,
+        phone: null,
+        timezone: 'Asia/Kolkata',
+        status: 'onboarding',
+        subscriptionPlanId: planId,
+        subscriptionStatus: 'active',
+        isDemo: false,
+        createdAt: new Date().toISOString(),
+      };
+      setRestaurants((prev) => [newHotel, ...prev]);
+
+      // Create hotel admin staff member for the new hotel
+      const hotelAdmin: StaffMember = {
+        id: crypto.randomUUID(),
+        restaurantId: newHotel.id,
+        profileId: crypto.randomUUID(),
+        fullName: hotelName + ' Admin',
+        email: hotelName.toLowerCase().replace(/[^a-z0-9]/g, '') + '@hotelos.app',
+        phone: null,
+        roleCode: 'hotel_admin' as const,
+        staffCode: 'ADM-HOTEL-' + Math.floor(Math.random() * 900 + 100),
+        isActive: true,
+        isOnline: false,
+        lastSeenAt: new Date().toISOString(),
+        assignedTableIds: [],
+      };
+      setStaff((prev) => [hotelAdmin, ...prev]);
+
+      appendAudit('Vikramaditya Rao', 'hotel_admin', 'hotel.created', 'restaurant', newHotel.id, {
+        hotelName,
+        planId,
+      });
+
+      pushToast({
+        tone: 'demo',
+        title: `${hotelName} added to hotel directory`,
+        description: 'Subscription activated and hotel admin staff member created in UI Preview.',
+      });
+    },
+    [pushToast, appendAudit],
+  );
+
   const value = useMemo<DemoPreviewContextValue>(
     () => ({
       isDemoMode: true,
@@ -855,6 +915,7 @@ export function DemoPreviewProvider({ children }: { children: React.ReactNode })
       applyDemoDiscountPreview,
       closeTableSessionPreview,
       toggleRestaurantStatusPreview,
+      addHotelPreview,
     }),
     [
       restaurants,
@@ -901,6 +962,7 @@ export function DemoPreviewProvider({ children }: { children: React.ReactNode })
       applyDemoDiscountPreview,
       closeTableSessionPreview,
       toggleRestaurantStatusPreview,
+      addHotelPreview,
     ],
   );
 

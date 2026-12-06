@@ -1,5 +1,5 @@
-const CACHE_NAME = 'smartserve-pwa-v1';
-const APP_SHELL = ['/', '/waiter', '/manifest.webmanifest', '/icons/smartserve-mark.svg'];
+const CACHE_NAME = 'hotelos-pwa-v1';
+const APP_SHELL = ['/', '/waiter', '/manifest.webmanifest', '/icons/hotelos-mark.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
