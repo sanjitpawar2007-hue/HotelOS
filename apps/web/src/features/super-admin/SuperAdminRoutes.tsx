@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
-import { Link, Route, Routes } from 'react-router-dom';
-import { Building2, CreditCard, Globe, BarChart3, TrendingUp } from 'lucide-react';
+import { Link, Route, Routes, useNavigate } from 'react-router-dom';
+import { Building2, CreditCard, Globe, BarChart3, Download } from 'lucide-react';
 import { useDemoPreview } from '../../state/DemoPreviewContext';
 import {
   DashboardSidebarShell,
@@ -120,10 +120,12 @@ function SuperAdminTenantsPage() {
                     </td>
                     <td className="px-5 py-3.5">
                       <Badge tone="amber">{plan?.name ?? 'Growth'}</Badge>
-                      <span className="text-xs text-brand-muted">$${(plan?.setupFeeCents ?? 0) / 100}</span>
                     </td>
                     <td className="px-5 py-3.5">
                       <StatusBadge status={rest.status} />
+                    </td>
+                    <td className="px-5 py-3.5 font-numeric text-brand-ink">
+                      ${((plan?.setupFeeCents ?? 0) / 100).toFixed(0)}
                     </td>
                     <td className="px-5 py-3.5">
                       <Button
@@ -163,7 +165,7 @@ function SuperAdminPlansPage() {
               <span className="text-xs font-normal text-brand-muted">/month</span>
             </p>
             <p className="mt-1 text-xs text-brand-muted">
-              + $${((plan?.setupFeeCents ?? 0) / 100).toFixed(0)} one-time setup fee
+              + ${((plan?.setupFeeCents ?? 0) / 100).toFixed(0)} one-time setup fee
             </p>
             <ul className="mt-4 space-y-2 border-t border-stone-100 pt-3 text-xs text-brand-ink">
               {plan.features.map((f) => (
@@ -172,11 +174,8 @@ function SuperAdminPlansPage() {
             </ul>
           </div>
           <div className="mt-5 flex gap-2">
-            <Button variant="outline" size="sm" disabled>
-              Plan Editor Connects Phase 3
-            </Button>
-            <Link to="/checkout" className="inline-flex items-center justify-center rounded-xl bg-brand-forest px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-brand-emerald">
-              Subscribe Now
+            <Link to="/checkout" className="inline-flex w-full items-center justify-center rounded-xl bg-brand-forest px-3.5 py-2 text-xs font-semibold text-white hover:bg-brand-emerald">
+              Preview Subscription Tier
             </Link>
           </div>
         </Card>
@@ -187,6 +186,24 @@ function SuperAdminPlansPage() {
 
 function SuperAdminAnalyticsPage() {
   const { restaurants, plans } = useDemoPreview();
+  const navigate = useNavigate();
+
+  const exportCsv = () => {
+    const header = 'Name,Slug,Status,Plan,MonthlyUSD\n';
+    const rows = restaurants
+      .map((r) => {
+        const plan = plans.find((p) => p.id === r.subscriptionPlanId);
+        return `"${r.name.replace(/"/g, '""')}","${r.slug}","${r.status}","${plan?.name ?? ''}",${((plan?.monthlyPriceCents ?? 0) / 100).toFixed(0)}`;
+      })
+      .join('\n');
+    const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'smartserve-tenants-preview.csv';
+    link.click();
+    URL.revokeObjectURL(url);
+  };
 
   const totalMonthlyRevenue = restaurants.reduce((sum, r) => {
     const plan = plans.find((p) => p.id === r.subscriptionPlanId);
@@ -322,7 +339,11 @@ function SuperAdminAnalyticsPage() {
                   <p className="text-[10px] text-stone-400">{alert.message}</p>
                 </div>
               </div>
-              <button className="mt-2 text-xs font-medium text-brand-forest hover:underline">
+              <button
+                type="button"
+                onClick={() => navigate('/super-admin')}
+                className="mt-2 text-xs font-medium text-brand-forest hover:underline"
+              >
                 {alert.action}
               </button>
             </div>
@@ -331,9 +352,9 @@ function SuperAdminAnalyticsPage() {
       </Card>
 
       <div className="flex justify-end">
-        <Button variant="outline" size="sm" disabled>
-          <TrendingUp className="h-3.5 w-3.5 mr-1" />
-          Export CSV (Phase 3)
+        <Button variant="outline" size="sm" onClick={exportCsv}>
+          <Download className="h-3.5 w-3.5 mr-1" />
+          Export Tenants CSV
         </Button>
       </div>
     </div>

@@ -1,7 +1,9 @@
 import React, { Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { ToastProvider } from './components/ui/Toast';
+import { AuthProvider } from './state/AuthContext';
 import { DemoPreviewProvider } from './state/DemoPreviewContext';
+import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { Skeleton } from './components/ui/EmptyState';
 
 const PortalHubPage = React.lazy(() =>
@@ -58,24 +60,61 @@ function RouteLoadingFallback() {
 export function App() {
   return (
     <ToastProvider>
-      <DemoPreviewProvider>
-        <Suspense fallback={<RouteLoadingFallback />}>
-          <Routes>
-            <Route path="/" element={<PortalHubPage />} />
-            <Route path="/login" element={<StaffLoginPage />} />
-            <Route path="/scan/:qrToken" element={<QrScanResolverPage />} />
-            <Route path="/dine/*" element={<CustomerRoutes />} />
-            <Route path="/manager/*" element={<ManagerRoutes />} />
-            <Route path="/kitchen" element={<KitchenDisplayPage />} />
-            <Route path="/waiter" element={<WaiterDashboardPage />} />
-            <Route path="/admin/*" element={<AdminRoutes />} />
-            <Route path="/super-admin/*" element={<SuperAdminRoutes />} />
-            <Route path="/checkout" element={<CheckoutPage />} />
-    <Route path="/customer-portal" element={<CustomerPortalPage />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </Suspense>
-      </DemoPreviewProvider>
+      <AuthProvider>
+        <DemoPreviewProvider>
+          <Suspense fallback={<RouteLoadingFallback />}>
+            <Routes>
+              <Route path="/" element={<PortalHubPage />} />
+              <Route path="/login" element={<StaffLoginPage />} />
+              <Route path="/scan/:qrToken" element={<QrScanResolverPage />} />
+              <Route path="/dine/*" element={<CustomerRoutes />} />
+              <Route
+                path="/manager/*"
+                element={
+                  <ProtectedRoute allowedRoles={['manager', 'restaurant_admin', 'hotel_admin']}>
+                    <ManagerRoutes />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/kitchen"
+                element={
+                  <ProtectedRoute allowedRoles={['chef', 'manager', 'restaurant_admin', 'hotel_admin']}>
+                    <KitchenDisplayPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/waiter"
+                element={
+                  <ProtectedRoute allowedRoles={['waiter', 'manager', 'restaurant_admin', 'hotel_admin']}>
+                    <WaiterDashboardPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/*"
+                element={
+                  <ProtectedRoute allowedRoles={['restaurant_admin', 'hotel_admin']}>
+                    <AdminRoutes />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/super-admin/*"
+                element={
+                  <ProtectedRoute allowedRoles={['super_admin']}>
+                    <SuperAdminRoutes />
+                  </ProtectedRoute>
+                }
+              />
+              <Route path="/checkout" element={<CheckoutPage />} />
+              <Route path="/customer-portal" element={<CustomerPortalPage />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
+        </DemoPreviewProvider>
+      </AuthProvider>
     </ToastProvider>
   );
 }

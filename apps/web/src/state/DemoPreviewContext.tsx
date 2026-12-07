@@ -51,7 +51,6 @@ import {
 } from '@hotelos/shared';
 import { useToast } from '../components/ui/Toast';
 import { playKitchenChime } from '../lib/audioAlert';
-import { recordVerifiedRevenue } from '../lib/platformBilling';
 
 export interface CartEntry {
   menuItem: MenuItem;
@@ -95,6 +94,12 @@ interface DemoPreviewContextValue {
   releaseCourse: (orderId: string, courseType: CourseType, byType: 'customer' | 'chef') => void;
   acceptOrder: (orderId: string) => void;
   updateCourseStatus: (orderId: string, courseId: string, status: CourseStatus) => void;
+  updateOrderItemStatus: (
+    orderId: string,
+    courseId: string,
+    itemId: string,
+    status: OrderItemStatus,
+  ) => void;
   createServiceRequest: (params: {
     tableId: string;
     requestType: ServiceRequestType;
@@ -631,6 +636,37 @@ export function DemoPreviewProvider({ children }: { children: React.ReactNode })
     [pushToast],
   );
 
+  const updateOrderItemStatus = useCallback(
+    (orderId: string, courseId: string, itemId: string, status: OrderItemStatus) => {
+      setOrders((prev) =>
+        prev.map((order) => {
+          if (order.id !== orderId) return order;
+          const nextCourses = order.courses.map((course) => {
+            if (course.id !== courseId) return course;
+            const nextItems = course.items.map((item) =>
+              item.id === itemId ? { ...item, status } : item,
+            );
+            const allReady = nextItems.every(
+              (item) => item.status === 'ready' || item.status === 'served',
+            );
+            return {
+              ...course,
+              status: allReady && course.status !== 'served' ? ('ready' as CourseStatus) : course.status,
+              readyAt: allReady ? course.readyAt ?? new Date().toISOString() : course.readyAt,
+              items: nextItems,
+            };
+          });
+          return {
+            ...order,
+            status: deriveOrderStatusFromCourses(nextCourses, Boolean(order.acceptedAt)),
+            courses: nextCourses,
+          };
+        }),
+      );
+    },
+    [],
+  );
+
   const createServiceRequest = useCallback(
     (params: {
       tableId: string;
@@ -1014,29 +1050,6 @@ export function DemoPreviewProvider({ children }: { children: React.ReactNode })
         setBills((prev) =>
           prev.map((b) => (b.id === billId ? { ...b, status: 'paid' } : b)),
         );
-
-        // Feed the verified payment into the platform's revenue ledger. The
-        // monthly 5% job reads only from there. `bill:<id>` keeps this
-        // idempotent, and failures never block the POS flow.
-        void recordVerifiedRevenue({
-          hotelId: activeRestaurant.id,
-          amount: payment.amount,
-          currency: 'INR',
-          source: 'pos',
-          occurredAt: payment.verifiedAt ?? payment.createdAt,
-          externalRef: `bill:${billId}`,
-          metadata: {
-            bill_id: billId,
-            table_session_id: bill.tableSessionId,
-            method,
-            provider_reference: payment.providerReference,
-          },
-        }).catch((err: unknown) => {
-          console.warn(
-            '[billing] verified revenue was not recorded:',
-            err instanceof Error ? err.message : err,
-          );
-        });
       }
       pushToast({
         tone: 'demo',
@@ -1222,6 +1235,7 @@ export function DemoPreviewProvider({ children }: { children: React.ReactNode })
       releaseCourse,
       acceptOrder,
       updateCourseStatus,
+      updateOrderItemStatus,
       createServiceRequest,
       updateServiceRequestStatus,
       toggleWaiterOnline,
@@ -1276,6 +1290,7 @@ export function DemoPreviewProvider({ children }: { children: React.ReactNode })
       releaseCourse,
       acceptOrder,
       updateCourseStatus,
+      updateOrderItemStatus,
       createServiceRequest,
       updateServiceRequestStatus,
       toggleWaiterOnline,

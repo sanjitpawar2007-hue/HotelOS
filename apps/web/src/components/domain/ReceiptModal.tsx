@@ -26,7 +26,7 @@ export function ReceiptModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Printable Guest Receipt"
+      title={restaurant.receiptHeader || 'Printable Guest Receipt'}
       subtitle={`Table ${tableNumber} · ${bill?.billNumber ?? 'Open Session Preview'}`}
     >
       <div className="rounded-xl border border-stone-200 bg-stone-50/70 p-5 font-sans text-sm">

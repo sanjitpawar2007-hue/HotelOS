@@ -21,23 +21,26 @@ import { Card, CardHeader } from '../../components/ui/Card';
 import { Modal } from '../../components/ui/Modal';
 import { QrCodeCard } from '../../components/domain/QrCodeCard';
 
-function AdminSettingsPage() {
-  const { activeRestaurant, updateRestaurantSettingsPreview } = useDemoPreview();
-  const [name, setName] = useState(activeRestaurant.name);
-  const [welcome, setWelcome] = useState(activeRestaurant.welcomeMessage);
-  const [taxRate, setTaxRate] = useState(String(activeRestaurant.taxRatePercent));
+function AdminSettingsPage({ selectedRestaurant }: { selectedRestaurant: ReturnType<typeof useDemoPreview>['activeRestaurant'] }) {
+  const { updateRestaurantSettingsPreview } = useDemoPreview();
+  const [name, setName] = useState(selectedRestaurant.name);
+  const [welcome, setWelcome] = useState(selectedRestaurant.welcomeMessage);
+  const [taxRate, setTaxRate] = useState(String(selectedRestaurant.taxRatePercent));
   const [serviceCharge, setServiceCharge] = useState(
-    String(activeRestaurant.serviceChargePercent),
+    String(selectedRestaurant.serviceChargePercent),
   );
-  const [gstNumber, setGstNumber] = useState(activeRestaurant.gstNumber ?? '');
-  const [logoUrl, setLogoUrl] = useState(activeRestaurant.logoUrl ?? '');
-  const [receiptHeader, setReceiptHeader] = useState('Printable Guest Receipt');
+  const [gstNumber, setGstNumber] = useState(selectedRestaurant.gstNumber ?? '');
+  const [logoUrl, setLogoUrl] = useState(selectedRestaurant.logoUrl ?? '');
+  const [receiptHeader, setReceiptHeader] = useState(
+    selectedRestaurant.receiptHeader ?? 'Printable Guest Receipt',
+  );
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     updateRestaurantSettingsPreview({
       name: name.trim(),
       welcomeMessage: welcome.trim(),
+      receiptHeader: receiptHeader.trim() || 'Printable Guest Receipt',
       taxRatePercent: Number(taxRate) || 0,
       serviceChargePercent: Number(serviceCharge) || 0,
       gstNumber: gstNumber.trim() || null,
@@ -443,7 +446,7 @@ function AdminDevicesAndAuditPage() {
 }
 
 export function AdminRoutes() {
-  const { restaurants, activeRestaurant, updateRestaurantSettingsPreview } = useDemoPreview();
+  const { restaurants, activeRestaurant } = useDemoPreview();
   const [selectedRestaurantId, setSelectedRestaurantId] = useState(activeRestaurant.id);
 
   const navItems: SidebarNavItem[] = useMemo(
@@ -487,7 +490,10 @@ export function AdminRoutes() {
       }
     >
       <Routes>
-        <Route index element={<AdminSettingsPage />} />
+        <Route
+          index
+          element={<AdminSettingsPage key={selectedRestaurant.id} selectedRestaurant={selectedRestaurant} />}
+        />
         <Route path="qr" element={<AdminQrStudioPage />} />
         <Route path="staff" element={<AdminStaffPage />} />
         <Route path="devices" element={<AdminDevicesAndAuditPage />} />

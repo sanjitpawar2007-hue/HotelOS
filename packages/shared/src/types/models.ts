@@ -36,6 +36,7 @@ export interface Restaurant {
   logoUrl: string | null;
   heroImageUrl: string | null;
   welcomeMessage: string;
+  receiptHeader?: string;
   currency: string;
   taxRatePercent: number;
   serviceChargePercent: number;

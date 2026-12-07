@@ -12,9 +12,11 @@
   },
   "scripts": {
     "dev:web": "npm --workspace @hotelos/web run dev",
-    "build": "npm --workspace @hotelos/shared run build && npm --workspace @hotelos/web run build",
+    "dev:api": "npm --workspace @hotelos/api run dev",
+    "build": "npm --workspace @hotelos/shared run build && npm --workspace @hotelos/api run build && npm --workspace @hotelos/web run build",
     "build:web": "npm --workspace @hotelos/web run build",
-    "typecheck": "npm --workspace @hotelos/shared run typecheck && npm --workspace @hotelos/web run typecheck"
+    "typecheck": "npm --workspace @hotelos/shared run typecheck && npm --workspace @hotelos/api run typecheck && npm --workspace @hotelos/web run typecheck",
+    "test": "npm --workspace @hotelos/api run test"
   },
   "engines": {
     "node": ">=20.0.0"
