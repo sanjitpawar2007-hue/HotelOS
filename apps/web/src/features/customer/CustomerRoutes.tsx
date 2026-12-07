@@ -3,6 +3,7 @@ import { Route, Routes, useNavigate, useParams } from 'react-router-dom';
 import {
   BellRing,
   CheckCircle2,
+  ChevronRight,
   Clock,
   Droplets,
   Flame,
@@ -203,10 +204,12 @@ function CustomerMenuPage() {
     setActiveGuestSessionId,
     categories,
     menuItems,
+    orders,
     cart,
     addToCart,
     updateCartQuantity,
   } = useDemoPreview();
+  const navigate = useNavigate();
 
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
   const [dietaryFilter, setDietaryFilter] = useState<'all' | DietaryType>('all');
@@ -214,6 +217,11 @@ function CustomerMenuPage() {
 
   const table = tables.find((t) => t.id === activeTableId) ?? tables[4]!;
   const featured = menuItems.filter((m) => m.isFeatured && m.isAvailable);
+  const liveTableOrders = orders.filter(
+    (order) =>
+      order.tableId === table.id && !['completed', 'cancelled'].includes(order.status),
+  );
+  const visibleCategories = categories.filter((category) => category.isActive);
 
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -229,6 +237,28 @@ function CustomerMenuPage() {
 
   const getQty = (itemId: string) =>
     cart.find((c) => c.menuItem.id === itemId)?.quantity ?? 0;
+
+  const renderItem = (item: MenuItem) => (
+    <MenuItemRow
+      key={item.id}
+      item={item}
+      currency={activeRestaurant.currency}
+      quantity={getQty(item.id)}
+      onAdd={() => addToCart(item)}
+      onDelta={(delta) => updateCartQuantity(item.id, delta)}
+    />
+  );
+
+  const showGrouped = selectedCategoryId === 'all' && !search.trim();
+  const menuGroups = visibleCategories
+    .map((category) => ({
+      category,
+      items: filteredItems.filter((item) => item.categoryId === category.id),
+    }))
+    .filter((group) => group.items.length > 0);
+  const uncategorisedItems = filteredItems.filter(
+    (item) => !visibleCategories.some((category) => category.id === item.categoryId),
+  );
 
   return (
     <div className="space-y-6">
@@ -252,6 +282,23 @@ function CustomerMenuPage() {
           </p>
         </div>
       </div>
+
+      {liveTableOrders.length > 0 ? (
+        <button
+          type="button"
+          onClick={() => navigate('/dine/track')}
+          className="flex w-full items-center justify-between gap-3 rounded-2xl border border-brand-forest/15 bg-white px-4 py-3 text-left shadow-sm transition hover:border-brand-forest"
+        >
+          <div>
+            <p className="text-xs font-bold text-brand-ink">
+              {liveTableOrders.length} live order{liveTableOrders.length === 1 ? '' : 's'} at your
+              table
+            </p>
+            <p className="text-[11px] text-brand-muted">Tap to track kitchen progress</p>
+          </div>
+          <ChevronRight className="h-4 w-4 shrink-0 text-brand-forest" />
+        </button>
+      ) : null}
 
       {/* Multi-Customer Same-Table Session Simulator */}
       <Card surface="ivory" className="p-3.5">
@@ -360,7 +407,7 @@ function CustomerMenuPage() {
           >
             All Categories
           </button>
-          {categories.map((cat) => (
+          {visibleCategories.map((cat) => (
             <button
               key={cat.id}
               type="button"
@@ -372,6 +419,9 @@ function CustomerMenuPage() {
               }`}
             >
               {cat.name}
+              <span className="ml-1.5 opacity-70">
+                {menuItems.filter((item) => item.categoryId === cat.id).length}
+              </span>
             </button>
           ))}
         </div>
@@ -394,7 +444,7 @@ function CustomerMenuPage() {
         </div>
       </section>
 
-      {/* Menu Grid */}
+      {/* Menu Sections */}
       <section className="space-y-3">
         {filteredItems.length === 0 ? (
           <EmptyState
@@ -415,17 +465,30 @@ function CustomerMenuPage() {
               </Button>
             }
           />
+        ) : showGrouped ? (
+          <div className="space-y-7">
+            {menuGroups.map((group) => (
+              <div key={group.category.id} className="scroll-mt-24 space-y-3">
+                <div className="flex items-baseline justify-between border-b border-brand-forest/10 pb-1.5">
+                  <h2 className="font-display text-lg font-extrabold text-brand-forest">
+                    {group.category.name}
+                  </h2>
+                  <span className="text-[11px] text-brand-muted">
+                    {group.items.length} {group.items.length === 1 ? 'dish' : 'dishes'}
+                  </span>
+                </div>
+                <div className="space-y-3">{group.items.map(renderItem)}</div>
+              </div>
+            ))}
+            {uncategorisedItems.length > 0 ? (
+              <div className="space-y-3">
+                <h2 className="font-display text-lg font-extrabold text-brand-forest">More dishes</h2>
+                <div className="space-y-3">{uncategorisedItems.map(renderItem)}</div>
+              </div>
+            ) : null}
+          </div>
         ) : (
-          filteredItems.map((item) => (
-            <MenuItemRow
-              key={item.id}
-              item={item}
-              currency={activeRestaurant.currency}
-              quantity={getQty(item.id)}
-              onAdd={() => addToCart(item)}
-              onDelta={(delta) => updateCartQuantity(item.id, delta)}
-            />
-          ))
+          <div className="space-y-3">{filteredItems.map(renderItem)}</div>
         )}
       </section>
     </div>
@@ -730,6 +793,8 @@ export function CustomerRoutes() {
     placeDemoOrder,
     createServiceRequest,
     serviceRequests,
+    staff,
+    waiterAssignments,
   } = useDemoPreview();
   const navigate = useNavigate();
 
@@ -740,6 +805,10 @@ export function CustomerRoutes() {
   const [serviceNote, setServiceNote] = useState('');
 
   const table = tables.find((t) => t.id === activeTableId) ?? tables[4]!;
+  const tableAssignment = waiterAssignments.find(
+    (a) => a.tableId === table.id && a.isPrimary && a.isActive,
+  );
+  const tableWaiter = staff.find((s) => s.id === tableAssignment?.waiterMemberId);
   const subtotal = cart.reduce((s, c) => s + c.menuItem.price * c.quantity, 0);
   const breakdown = calculateTaxBreakdown(
     subtotal,
@@ -901,6 +970,25 @@ export function CustomerRoutes() {
         subtitle="Instant smartphone alert to your assigned waiter"
       >
         <div className="space-y-4">
+          <div
+            className={`rounded-xl border p-3 text-xs ${
+              tableWaiter
+                ? 'border-emerald-200 bg-emerald-50/70'
+                : 'border-amber-300 bg-amber-50/70'
+            }`}
+          >
+            <p className="font-bold text-brand-forest">
+              {tableWaiter
+                ? `Your table is served by ${tableWaiter.fullName}`
+                : 'No waiter assigned to this table yet'}
+            </p>
+            <p className="mt-0.5 text-brand-muted">
+              {tableWaiter
+                ? 'Requests from this table go straight to their phone.'
+                : 'The manager can see your request and will assign someone.'}
+            </p>
+          </div>
+
           {activeTableRequests.length > 0 ? (
             <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs">
               <p className="font-bold text-brand-forest">Active Table Requests</p>

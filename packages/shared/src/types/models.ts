@@ -182,6 +182,9 @@ export interface Order {
   readyAt: string | null;
   servedAt: string | null;
   courses: OrderCourse[];
+  placedByRole?: 'guest' | 'waiter';
+  cancelledAt?: string | null;
+  cancellationReason?: string | null;
 }
 
 export interface WaiterAssignment {

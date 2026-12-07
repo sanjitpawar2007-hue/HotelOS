@@ -5,10 +5,15 @@ import {
   ClipboardList,
   Clock,
   Cpu,
+  CreditCard,
   LayoutDashboard,
+  Pencil,
   Plus,
   Receipt,
+  Search,
+  Star,
   Table2,
+  Trash2,
   Users,
   UtensilsCrossed,
 } from 'lucide-react';
@@ -22,6 +27,7 @@ import {
   SERVICE_REQUEST_TYPES,
   type CourseType,
   type DietaryType,
+  type MenuItem,
   type RestaurantTable,
   type ServiceRequestType,
 } from '@hotelos/shared';
@@ -37,6 +43,9 @@ import { Drawer, Modal } from '../../components/ui/Modal';
 import { CourseProgressTimeline } from '../../components/domain/CourseProgressTimeline';
 import { ReceiptModal } from '../../components/domain/ReceiptModal';
 import { AnalyticsCharts } from '../../components/charts/AnalyticsCharts';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { useToast } from '../../components/ui/Toast';
+import { ManagerBillingPage } from './ManagerBillingPage';
 
 function ManagerOverviewPage({
   onSelectTable,
@@ -360,9 +369,26 @@ function ManagerOrdersPage() {
 }
 
 function ManagerStaffPage() {
-  const { staff, tables, waiterAssignments, serviceRequests, assignWaiterToTable } =
-    useDemoPreview();
+  const {
+    staff,
+    tables,
+    waiterAssignments,
+    serviceRequests,
+    assignWaiterToTable,
+    toggleWaiterOnline,
+  } = useDemoPreview();
   const waiters = staff.filter((s) => s.roleCode === 'waiter');
+  const zones = Array.from(new Set(tables.map((t) => t.zone)));
+  const unassignedCount = tables.filter(
+    (t) => !waiterAssignments.find((a) => a.tableId === t.id && a.isPrimary && a.isActive),
+  ).length;
+
+  const waiterForTable = (tableId: string) => {
+    const assignment = waiterAssignments.find(
+      (a) => a.tableId === tableId && a.isPrimary && a.isActive,
+    );
+    return staff.find((s) => s.id === assignment?.waiterMemberId) ?? null;
+  };
 
   return (
     <div className="space-y-6">
@@ -371,6 +397,10 @@ function ManagerStaffPage() {
           const pendingForWaiter = serviceRequests.filter(
             (r) => r.assignedWaiterId === member.id && r.status !== 'completed',
           ).length;
+          const assignedTableLabels = tables
+            .filter((t) => member.assignedTableIds.includes(t.id))
+            .map((t) => t.label)
+            .join(', ');
 
           return (
             <Card key={member.id}>
@@ -388,15 +418,25 @@ function ManagerStaffPage() {
                 </Badge>
               </div>
               {member.roleCode === 'waiter' ? (
-                <div className="mt-3 space-y-1 border-t border-stone-100 pt-2.5 text-xs text-brand-muted">
+                <div className="mt-3 space-y-1.5 border-t border-stone-100 pt-2.5 text-xs text-brand-muted">
                   <p>
                     Assigned Tables:{' '}
-                    <strong className="text-brand-ink">{member.assignedTableIds.length}</strong>
+                    <strong className="text-brand-ink">
+                      {member.assignedTableIds.length}
+                      {assignedTableLabels ? ` · ${assignedTableLabels}` : ''}
+                    </strong>
                   </p>
                   <p>
                     Pending Service Requests:{' '}
                     <strong className="text-amber-700">{pendingForWaiter}</strong>
                   </p>
+                  <button
+                    type="button"
+                    onClick={() => toggleWaiterOnline(member.id)}
+                    className="mt-1 rounded-lg border border-brand-forest/20 bg-white px-2.5 py-1 text-[11px] font-bold text-brand-forest hover:bg-brand-ivory"
+                  >
+                    Set {member.isOnline ? 'offline' : 'online'}
+                  </button>
                 </div>
               ) : null}
             </Card>
@@ -404,38 +444,121 @@ function ManagerStaffPage() {
         })}
       </div>
 
-      <Card>
+      <Card className="border-brand-forest/20">
         <CardHeader
-          title="Table-Wise Waiter Assignment"
-          subtitle="Requests automatically route only to each table’s assigned waiter"
+          title="Waiter assignment"
+          subtitle="Calls from a table go only to the waiter assigned to it."
+          action={
+            <Badge tone={unassignedCount ? 'amber' : 'emerald'}>
+              {unassignedCount
+                ? `${unassignedCount} table${unassignedCount === 1 ? '' : 's'} unassigned`
+                : 'Every table covered'}
+            </Badge>
+          }
           className="mb-4"
         />
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {tables.map((t) => {
-            const currentAssign = waiterAssignments.find(
-              (a) => a.tableId === t.id && a.isPrimary,
-            );
+
+        <ol className="mb-5 grid gap-2 rounded-xl bg-brand-ivory p-3 text-[11px] text-brand-muted sm:grid-cols-3">
+          <li>
+            <strong className="text-brand-ink">1.</strong> Pick a waiter for each table.
+          </li>
+          <li>
+            <strong className="text-brand-ink">2.</strong> Guests tap “Call Waiter” at their table.
+          </li>
+          <li>
+            <strong className="text-brand-ink">3.</strong> Only that table’s waiter is alerted.
+          </li>
+        </ol>
+
+        <div className="space-y-6">
+          {zones.map((zone) => {
+            const zoneTables = tables.filter((t) => t.zone === zone);
+
             return (
-              <div
-                key={t.id}
-                className="flex items-center justify-between rounded-xl border border-stone-200 px-3.5 py-2.5"
-              >
-                <div>
-                  <p className="font-display text-sm font-bold text-brand-ink">{t.label}</p>
-                  <p className="text-[11px] text-brand-muted">{t.zone}</p>
+              <div key={zone} className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-display text-sm font-extrabold text-brand-forest">{zone}</h3>
+                  <select
+                    aria-label={`Assign all tables in ${zone}`}
+                    value=""
+                    onChange={(event) => {
+                      const waiterId = event.target.value;
+                      if (!waiterId) return;
+                      zoneTables.forEach((table) => assignWaiterToTable(table.id, waiterId));
+                    }}
+                    className="rounded-lg border border-brand-forest/20 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-brand-forest"
+                  >
+                    <option value="">Assign whole zone…</option>
+                    {waiters.map((waiter) => (
+                      <option key={waiter.id} value={waiter.id}>
+                        {waiter.fullName}
+                        {waiter.isOnline ? '' : ' (offline)'}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-                <select
-                  aria-label={`Assign waiter for ${t.label}`}
-                  value={currentAssign?.waiterMemberId ?? ''}
-                  onChange={(e) => assignWaiterToTable(t.id, e.target.value)}
-                  className="rounded-lg border border-brand-forest/20 bg-brand-ivory px-2.5 py-1.5 text-xs font-semibold text-brand-forest"
-                >
-                  {waiters.map((w) => (
-                    <option key={w.id} value={w.id}>
-                      {w.fullName}
-                    </option>
-                  ))}
-                </select>
+
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                  {zoneTables.map((table) => {
+                    const assignment = waiterAssignments.find(
+                      (a) => a.tableId === table.id && a.isPrimary && a.isActive,
+                    );
+                    const waiter = waiterForTable(table.id);
+                    const openCalls = serviceRequests.filter(
+                      (r) => r.tableId === table.id && r.status !== 'completed',
+                    ).length;
+
+                    return (
+                      <div
+                        key={table.id}
+                        className={`rounded-xl border px-3 py-2.5 ${
+                          waiter ? 'border-stone-200' : 'border-amber-300 bg-amber-50/60'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="font-display text-sm font-bold text-brand-ink">
+                            {table.label}
+                          </p>
+                          <div className="flex items-center gap-1.5">
+                            {openCalls > 0 ? <Badge tone="amber">{openCalls} open</Badge> : null}
+                            <StatusBadge status={table.status} />
+                          </div>
+                        </div>
+
+                        <label className="mt-2 block text-[10px] font-bold uppercase tracking-wide text-brand-muted">
+                          {waiter
+                            ? `Call alerts → ${waiter.fullName.split(' ')[0]}`
+                            : 'Needs a waiter'}
+                        </label>
+                        <select
+                          aria-label={`Assign waiter for ${table.label}`}
+                          value={assignment?.waiterMemberId ?? ''}
+                          onChange={(event) => assignWaiterToTable(table.id, event.target.value)}
+                          className={`mt-1 w-full rounded-lg border px-2.5 py-2 text-xs font-semibold ${
+                            waiter
+                              ? 'border-brand-forest/20 bg-brand-ivory text-brand-forest'
+                              : 'border-amber-400 bg-white text-amber-900'
+                          }`}
+                        >
+                          <option value="">Unassigned</option>
+                          {waiters.map((option) => (
+                            <option key={option.id} value={option.id}>
+                              {option.fullName}
+                              {option.isOnline ? '' : ' (offline)'}
+                            </option>
+                          ))}
+                        </select>
+                        <p className="mt-1 text-[10px] text-brand-muted">
+                          {waiter
+                            ? waiter.isOnline
+                              ? 'Online · gets the alert instantly'
+                              : 'Offline · alert waits in their list'
+                            : 'Calls from this table show as unassigned'}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             );
           })}
@@ -445,6 +568,36 @@ function ManagerStaffPage() {
   );
 }
 
+interface MenuDraft {
+  name: string;
+  description: string;
+  price: string;
+  prepTime: string;
+  categoryId: string;
+  courseType: CourseType;
+  dietaryType: DietaryType;
+  imageUrl: string;
+  tags: string;
+  isAvailable: boolean;
+  isFeatured: boolean;
+  isPopular: boolean;
+}
+
+const EMPTY_MENU_DRAFT: MenuDraft = {
+  name: '',
+  description: '',
+  price: '320',
+  prepTime: '15',
+  categoryId: '',
+  courseType: 'starters',
+  dietaryType: 'veg',
+  imageUrl: '/images/menu/paneer-tikka.jpg',
+  tags: '',
+  isAvailable: true,
+  isFeatured: false,
+  isPopular: false,
+};
+
 function ManagerMenuPage() {
   const {
     categories,
@@ -452,175 +605,382 @@ function ManagerMenuPage() {
     activeRestaurant,
     toggleMenuItemAvailability,
     addMenuItemPreview,
-    updateMenuItemPrice,
+    updateMenuItem,
+    deleteMenuItem,
+    addMenuCategory,
+    updateMenuCategory,
   } = useDemoPreview();
-  const [modalOpen, setModalOpen] = useState(false);
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [price, setPrice] = useState('320');
-  const [prepTime, setPrepTime] = useState('15');
-  const [categoryId, setCategoryId] = useState(categories[0]?.id ?? '');
-  const [courseType, setCourseType] = useState<CourseType>('starters');
-  const [dietaryType, setDietaryType] = useState<DietaryType>('veg');
+  const { pushToast } = useToast();
 
-  const handleAdd = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim() || !description.trim()) return;
-    addMenuItemPreview({
-      categoryId,
-      name: name.trim(),
-      description: description.trim(),
-      price: Number(price) || 0,
-      imageUrl: '/images/menu/paneer-tikka.jpg',
-      dietaryType,
-      courseType,
-      prepTimeMinutes: Number(prepTime) || 12,
-      isAvailable: true,
-      isFeatured: false,
-      isPopular: false,
-      tags: ['New'],
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [draft, setDraft] = useState<MenuDraft>(EMPTY_MENU_DRAFT);
+  const [search, setSearch] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [deleteTarget, setDeleteTarget] = useState<MenuItem | null>(null);
+  const [categoryModalOpen, setCategoryModalOpen] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState('');
+  const [newCategoryCourse, setNewCategoryCourse] = useState<CourseType>('main_course');
+
+  const openAdd = () => {
+    setEditingId(null);
+    setDraft({
+      ...EMPTY_MENU_DRAFT,
+      categoryId:
+        categoryFilter !== 'all' ? categoryFilter : (categories[0]?.id ?? ''),
     });
-    setName('');
-    setDescription('');
-    setModalOpen(false);
+    setEditorOpen(true);
   };
 
+  const openEdit = (item: MenuItem) => {
+    setEditingId(item.id);
+    setDraft({
+      name: item.name,
+      description: item.description,
+      price: String(item.price),
+      prepTime: String(item.prepTimeMinutes),
+      categoryId: item.categoryId,
+      courseType: item.courseType,
+      dietaryType: item.dietaryType,
+      imageUrl: item.imageUrl,
+      tags: item.tags.join(', '),
+      isAvailable: item.isAvailable,
+      isFeatured: item.isFeatured,
+      isPopular: item.isPopular,
+    });
+    setEditorOpen(true);
+  };
+
+  const handleSave = (event: React.FormEvent) => {
+    event.preventDefault();
+    const name = draft.name.trim();
+    const description = draft.description.trim();
+    if (!name || !description) return;
+
+    const payload = {
+      name,
+      description,
+      price: Math.max(0, Number(draft.price) || 0),
+      imageUrl: draft.imageUrl.trim() || '/images/menu/paneer-tikka.jpg',
+      dietaryType: draft.dietaryType,
+      courseType: draft.courseType,
+      prepTimeMinutes: Math.max(1, Number(draft.prepTime) || 10),
+      isAvailable: draft.isAvailable,
+      isFeatured: draft.isFeatured,
+      isPopular: draft.isPopular,
+      tags: draft.tags
+        .split(',')
+        .map((tag) => tag.trim())
+        .filter(Boolean),
+      categoryId: draft.categoryId || categories[0]?.id || '',
+    };
+
+    if (editingId) {
+      updateMenuItem(editingId, payload);
+      pushToast({ tone: 'demo', title: `${payload.name} updated` });
+    } else {
+      addMenuItemPreview(payload);
+    }
+    setEditorOpen(false);
+    setEditingId(null);
+  };
+
+  const handleAddCategory = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!newCategoryName.trim()) return;
+    addMenuCategory({ name: newCategoryName, defaultCourse: newCategoryCourse });
+    setNewCategoryName('');
+  };
+
+  const visibleItems = menuItems.filter((item) => {
+    if (categoryFilter !== 'all' && item.categoryId !== categoryFilter) return false;
+    const query = search.trim().toLowerCase();
+    if (
+      query &&
+      !item.name.toLowerCase().includes(query) &&
+      !item.description.toLowerCase().includes(query)
+    ) {
+      return false;
+    }
+    return true;
+  });
+
+  const groupedItems = [
+    ...categories.map((category) => ({
+      category,
+      items: visibleItems.filter((item) => item.categoryId === category.id),
+    })),
+    {
+      category: null,
+      items: visibleItems.filter(
+        (item) => !categories.some((category) => category.id === item.categoryId),
+      ),
+    },
+  ].filter((group) => group.items.length > 0);
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-lg font-bold text-brand-ink">
-            Menu, Pricing & Course Configuration
-          </h2>
+          <h2 className="font-display text-lg font-bold text-brand-ink">Menu, Prices & Sections</h2>
           <p className="text-xs text-brand-muted">
-            Configure availability, preparation time estimates, and course priority buckets.
+            Add dishes, change prices, mark items sold out and organise the guest menu.
           </p>
         </div>
-        <Button variant="accent" onClick={() => setModalOpen(true)}>
-          <Plus className="h-4 w-4" />
-          Add Menu Item
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => setCategoryModalOpen(true)}>
+            <UtensilsCrossed className="h-4 w-4" />
+            Menu sections
+          </Button>
+          <Button variant="accent" onClick={openAdd}>
+            <Plus className="h-4 w-4" />
+            Add dish
+          </Button>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        {menuItems.map((item) => (
-          <Card key={item.id} className="flex gap-3.5 p-4">
-            <img
-              src={item.imageUrl}
-              alt={item.name}
-              className="h-20 w-20 shrink-0 rounded-xl object-cover"
+      <Card className="space-y-3">
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-muted" />
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search dishes by name or description"
+              className="w-full rounded-xl border border-stone-200 bg-white py-2.5 pl-9 pr-3 text-sm focus:border-brand-forest focus:outline-none"
             />
-            <div className="min-w-0 flex-1">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="truncate font-display text-sm font-bold text-brand-ink">
-                    {item.name}
-                  </p>
-                  <div className="mt-1 flex items-center gap-2">
-                    <DietaryBadge type={item.dietaryType} />
-                    <Badge tone="neutral">{item.courseType.replace('_', ' ')}</Badge>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => toggleMenuItemAvailability(item.id)}
-                  className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
-                    item.isAvailable
-                      ? 'bg-emerald-100 text-emerald-800'
-                      : 'bg-rose-100 text-rose-800'
-                  }`}
-                >
-                  {item.isAvailable ? 'Available' : 'Sold Out'}
-                </button>
-              </div>
-              <div className="mt-2.5 flex items-center justify-between text-xs">
-                <span className="font-numeric font-bold text-brand-forest">
-                  {formatCurrency(item.price, activeRestaurant.currency)} · {item.prepTimeMinutes}m prep
-                </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    updateMenuItemPrice(item.id, item.price + 10, item.prepTimeMinutes)
-                  }
-                  className="text-xs font-semibold text-brand-emerald hover:underline"
-                >
-                  +₹10 Preview
-                </button>
-              </div>
-            </div>
-          </Card>
-        ))}
-      </div>
+          </div>
+          <select
+            aria-label="Filter by menu section"
+            value={categoryFilter}
+            onChange={(event) => setCategoryFilter(event.target.value)}
+            className="rounded-xl border border-stone-200 bg-white px-3 py-2.5 text-sm font-semibold text-brand-forest"
+          >
+            <option value="all">All sections ({menuItems.length})</option>
+            {categories.map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.name} ({menuItems.filter((item) => item.categoryId === category.id).length})
+              </option>
+            ))}
+          </select>
+        </div>
+        <p className="text-[11px] text-brand-muted">
+          Tip: edit a price below and click outside the box to save it instantly.
+        </p>
+      </Card>
 
-      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Add Menu Dish (UI Preview)">
-        <form onSubmit={handleAdd} className="space-y-3 text-xs">
+      {groupedItems.length === 0 ? (
+        <EmptyState
+          icon={<UtensilsCrossed className="h-5 w-5" />}
+          title="No dishes match this view"
+          description="Clear the search or add a new dish to this menu section."
+          action={
+            <Button variant="outline" size="sm" onClick={() => { setSearch(''); setCategoryFilter('all'); }}>
+              Clear filters
+            </Button>
+          }
+        />
+      ) : (
+        groupedItems.map((group) => (
+          <section key={group.category?.id ?? 'uncategorised'} className="space-y-3">
+            <div className="flex items-baseline justify-between border-b border-brand-forest/10 pb-1.5">
+              <h3 className="font-display text-base font-extrabold text-brand-forest">
+                {group.category?.name ?? 'Other dishes'}
+              </h3>
+              <span className="text-[11px] text-brand-muted">
+                {group.items.length} {group.items.length === 1 ? 'dish' : 'dishes'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+              {group.items.map((item) => (
+                <Card key={item.id} className="space-y-3 p-4">
+                  <div className="flex gap-3">
+                    <img
+                      src={item.imageUrl}
+                      alt={item.name}
+                      className={`h-20 w-20 shrink-0 rounded-xl object-cover ${
+                        item.isAvailable ? '' : 'opacity-50 grayscale'
+                      }`}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="truncate font-display text-sm font-bold text-brand-ink">
+                          {item.name}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => toggleMenuItemAvailability(item.id)}
+                          className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                            item.isAvailable
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : 'bg-rose-100 text-rose-800'
+                          }`}
+                        >
+                          {item.isAvailable ? 'Available' : 'Sold out'}
+                        </button>
+                      </div>
+                      <p className="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-brand-muted">
+                        {item.description}
+                      </p>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                        <DietaryBadge type={item.dietaryType} />
+                        <Badge tone="neutral">{item.courseType.replace('_', ' ')}</Badge>
+                        <span className="text-[11px] text-brand-muted">{item.prepTimeMinutes}m prep</span>
+                        {item.isFeatured ? <Badge tone="amber">Featured</Badge> : null}
+                        {item.isPopular ? <Badge tone="forest">Popular</Badge> : null}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-2.5">
+                    <label className="flex items-center gap-1.5 text-sm font-bold text-brand-forest">
+                      ₹
+                      <input
+                        key={item.price}
+                        type="number"
+                        min={0}
+                        defaultValue={item.price}
+                        aria-label={`Price for ${item.name}`}
+                        onBlur={(event) => {
+                          const nextPrice = Math.max(0, Number(event.target.value) || 0);
+                          if (nextPrice === item.price) return;
+                          updateMenuItem(item.id, { price: nextPrice });
+                          pushToast({
+                            tone: 'demo',
+                            title: `${item.name} is now ${formatCurrency(nextPrice, activeRestaurant.currency)}`,
+                          });
+                        }}
+                        className="w-20 rounded-lg border border-brand-forest/20 bg-brand-ivory px-2 py-1 font-numeric text-sm font-bold text-brand-forest focus:border-brand-forest focus:outline-none"
+                      />
+                    </label>
+
+                    <div className="flex items-center gap-1.5">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        aria-label={item.isFeatured ? 'Remove from featured' : 'Mark as featured'}
+                        onClick={() => updateMenuItem(item.id, { isFeatured: !item.isFeatured })}
+                      >
+                        <Star
+                          className={`h-4 w-4 ${
+                            item.isFeatured ? 'fill-brand-amber text-brand-amber' : 'text-brand-muted'
+                          }`}
+                        />
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => openEdit(item)}>
+                        <Pencil className="h-3.5 w-3.5" />
+                        Edit
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        aria-label={`Delete ${item.name}`}
+                        className="text-rose-700"
+                        onClick={() => setDeleteTarget(item)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          </section>
+        ))
+      )}
+
+      <Modal
+        open={editorOpen}
+        onClose={() => setEditorOpen(false)}
+        title={editingId ? 'Edit dish' : 'Add a new dish'}
+        subtitle="Changes appear on the guest menu right away."
+        maxWidth="max-w-2xl"
+      >
+        <form onSubmit={handleSave} className="space-y-3 text-xs">
           <div>
-            <label className="font-semibold">Dish Name</label>
+            <label className="font-semibold">Dish name</label>
             <input
               required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
+              value={draft.name}
+              onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value }))}
               className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2"
               placeholder="e.g. Truffle Dal Makhani"
             />
           </div>
           <div>
-            <label className="font-semibold">Description</label>
+            <label className="font-semibold">Description shown to guests</label>
             <textarea
               required
-              rows={2}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              rows={3}
+              value={draft.description}
+              onChange={(event) =>
+                setDraft((current) => ({ ...current, description: event.target.value }))
+              }
               className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2"
+              placeholder="Ingredients, preparation style, what makes it special"
             />
           </div>
+
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="font-semibold">Price (₹)</label>
               <input
                 type="number"
-                min={1}
-                value={price}
-                onChange={(e) => setPrice(e.target.value)}
+                min={0}
+                required
+                value={draft.price}
+                onChange={(event) => setDraft((current) => ({ ...current, price: event.target.value }))}
                 className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2"
               />
             </div>
             <div>
-              <label className="font-semibold">Prep Time (min)</label>
+              <label className="font-semibold">Prep time (minutes)</label>
               <input
                 type="number"
                 min={1}
-                value={prepTime}
-                onChange={(e) => setPrepTime(e.target.value)}
+                value={draft.prepTime}
+                onChange={(event) =>
+                  setDraft((current) => ({ ...current, prepTime: event.target.value }))
+                }
                 className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2"
               />
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-2">
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <label className="font-semibold">Category</label>
+              <label className="font-semibold">Menu section</label>
               <select
-                value={categoryId}
-                onChange={(e) => setCategoryId(e.target.value)}
+                value={draft.categoryId}
+                onChange={(event) =>
+                  setDraft((current) => ({ ...current, categoryId: event.target.value }))
+                }
                 className="mt-1 w-full rounded-xl border border-stone-200 px-2 py-2"
               >
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
+                {categories.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.name}
                   </option>
                 ))}
               </select>
             </div>
             <div>
-              <label className="font-semibold">Course</label>
+              <label className="font-semibold">Kitchen course</label>
               <select
-                value={courseType}
-                onChange={(e) => setCourseType(e.target.value as CourseType)}
+                value={draft.courseType}
+                onChange={(event) =>
+                  setDraft((current) => ({
+                    ...current,
+                    courseType: event.target.value as CourseType,
+                  }))
+                }
                 className="mt-1 w-full rounded-xl border border-stone-200 px-2 py-2"
               >
-                {COURSE_TYPES.map((c) => (
-                  <option key={c} value={c}>
-                    {c.replace('_', ' ')}
+                {COURSE_TYPES.map((course) => (
+                  <option key={course} value={course}>
+                    {course.replace('_', ' ')}
                   </option>
                 ))}
               </select>
@@ -628,22 +988,194 @@ function ManagerMenuPage() {
             <div>
               <label className="font-semibold">Dietary</label>
               <select
-                value={dietaryType}
-                onChange={(e) => setDietaryType(e.target.value as DietaryType)}
+                value={draft.dietaryType}
+                onChange={(event) =>
+                  setDraft((current) => ({
+                    ...current,
+                    dietaryType: event.target.value as DietaryType,
+                  }))
+                }
                 className="mt-1 w-full rounded-xl border border-stone-200 px-2 py-2"
               >
-                {DIETARY_TYPES.map((d) => (
-                  <option key={d} value={d}>
-                    {d}
+                {DIETARY_TYPES.map((diet) => (
+                  <option key={diet} value={diet}>
+                    {diet.replace('_', '-')}
                   </option>
                 ))}
               </select>
             </div>
           </div>
-          <Button type="submit" variant="accent" fullWidth>
-            Add Dish to Preview Menu
+
+          <div>
+            <label className="font-semibold">Photo URL</label>
+            <div className="mt-1 flex items-center gap-2">
+              <img
+                src={draft.imageUrl || '/images/menu/paneer-tikka.jpg'}
+                alt="Dish preview"
+                className="h-12 w-12 rounded-lg object-cover"
+              />
+              <input
+                value={draft.imageUrl}
+                onChange={(event) =>
+                  setDraft((current) => ({ ...current, imageUrl: event.target.value }))
+                }
+                className="w-full rounded-xl border border-stone-200 px-3 py-2"
+                placeholder="/images/menu/paneer-tikka.jpg"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="font-semibold">Tags (comma separated)</label>
+            <input
+              value={draft.tags}
+              onChange={(event) => setDraft((current) => ({ ...current, tags: event.target.value }))}
+              className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2"
+              placeholder="Chef Special, Tandoor"
+            />
+          </div>
+
+          <div className="grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              onClick={() => setDraft((current) => ({ ...current, isAvailable: !current.isAvailable }))}
+              className={`rounded-xl border px-2 py-2 font-bold ${
+                draft.isAvailable
+                  ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                  : 'border-stone-200 bg-stone-50 text-stone-600'
+              }`}
+            >
+              {draft.isAvailable ? 'Available' : 'Sold out'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setDraft((current) => ({ ...current, isFeatured: !current.isFeatured }))}
+              className={`rounded-xl border px-2 py-2 font-bold ${
+                draft.isFeatured
+                  ? 'border-amber-300 bg-amber-50 text-amber-900'
+                  : 'border-stone-200 bg-stone-50 text-stone-600'
+              }`}
+            >
+              {draft.isFeatured ? 'Featured' : 'Not featured'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setDraft((current) => ({ ...current, isPopular: !current.isPopular }))}
+              className={`rounded-xl border px-2 py-2 font-bold ${
+                draft.isPopular
+                  ? 'border-brand-forest/30 bg-brand-forest text-white'
+                  : 'border-stone-200 bg-stone-50 text-stone-600'
+              }`}
+            >
+              {draft.isPopular ? 'Popular' : 'Not popular'}
+            </button>
+          </div>
+
+          <Button type="submit" variant="accent" fullWidth size="lg">
+            {editingId ? 'Save changes' : 'Add dish to menu'}
           </Button>
         </form>
+      </Modal>
+
+      <Modal
+        open={categoryModalOpen}
+        onClose={() => setCategoryModalOpen(false)}
+        title="Menu sections"
+        subtitle="Sections help guests browse faster. Drag-free ordering: lowest number shows first."
+      >
+        <div className="space-y-4">
+          <form onSubmit={handleAddCategory} className="space-y-2 rounded-xl border border-stone-200 p-3">
+            <p className="text-xs font-bold text-brand-ink">Add a section</p>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input
+                value={newCategoryName}
+                onChange={(event) => setNewCategoryName(event.target.value)}
+                placeholder="e.g. Desserts"
+                className="min-w-0 flex-1 rounded-xl border border-stone-200 px-3 py-2 text-sm"
+              />
+              <select
+                aria-label="Default kitchen course for the new section"
+                value={newCategoryCourse}
+                onChange={(event) => setNewCategoryCourse(event.target.value as CourseType)}
+                className="rounded-xl border border-stone-200 px-2 py-2 text-sm"
+              >
+                {COURSE_TYPES.map((course) => (
+                  <option key={course} value={course}>
+                    {course.replace('_', ' ')}
+                  </option>
+                ))}
+              </select>
+              <Button type="submit" variant="accent" size="sm" className="h-10 px-4">
+                <Plus className="h-4 w-4" /> Add
+              </Button>
+            </div>
+          </form>
+
+          <div className="space-y-2">
+            {categories.map((category) => {
+              const dishCount = menuItems.filter((item) => item.categoryId === category.id).length;
+              return (
+                <div
+                  key={category.id}
+                  className="flex flex-wrap items-center gap-2 rounded-xl border border-stone-200 p-2.5"
+                >
+                  <input
+                    value={category.name}
+                    onChange={(event) =>
+                      updateMenuCategory(category.id, { name: event.target.value })
+                    }
+                    aria-label={`Rename ${category.name}`}
+                    className="min-w-0 flex-1 rounded-lg border border-stone-200 px-2.5 py-1.5 text-sm font-semibold"
+                  />
+                  <span className="text-[11px] text-brand-muted">{dishCount} dishes</span>
+                  <button
+                    type="button"
+                    onClick={() => updateMenuCategory(category.id, { isActive: !category.isActive })}
+                    className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                      category.isActive
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : 'bg-stone-100 text-stone-600'
+                    }`}
+                  >
+                    {category.isActive ? 'Shown to guests' : 'Hidden'}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+
+          <p className="text-[11px] text-brand-muted">
+            Deleting dishes is permanent. Hidden sections keep their dishes but guests will not see
+            them.
+          </p>
+        </div>
+      </Modal>
+
+      <Modal
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        title="Remove this dish?"
+        subtitle="Guests will no longer see it on the menu."
+        maxWidth="max-w-sm"
+      >
+        <p className="rounded-xl bg-brand-ivory px-3 py-2 text-sm font-semibold text-brand-ink">
+          {deleteTarget?.name}
+        </p>
+        <div className="mt-4 flex gap-2">
+          <Button variant="outline" fullWidth onClick={() => setDeleteTarget(null)}>
+            Keep dish
+          </Button>
+          <Button
+            variant="danger"
+            fullWidth
+            onClick={() => {
+              if (deleteTarget) deleteMenuItem(deleteTarget.id);
+              setDeleteTarget(null);
+            }}
+          >
+            Delete dish
+          </Button>
+        </div>
       </Modal>
     </div>
   );
@@ -762,6 +1294,7 @@ export function ManagerRoutes() {
         badge: serviceRequests.filter((r) => r.status !== 'completed').length,
       },
       { to: '/manager/menu', label: 'Menu & Courses', icon: <UtensilsCrossed className="h-4 w-4" /> },
+      { to: '/manager/billing', label: 'Platform Billing', icon: <CreditCard className="h-4 w-4" /> },
       { to: '/manager/analytics', label: 'Analytics & Sim', icon: <BarChart3 className="h-4 w-4" /> },
     ],
     [orders, serviceRequests],
@@ -790,6 +1323,7 @@ export function ManagerRoutes() {
         <Route path="orders" element={<ManagerOrdersPage />} />
         <Route path="staff" element={<ManagerStaffPage />} />
         <Route path="menu" element={<ManagerMenuPage />} />
+        <Route path="billing" element={<ManagerBillingPage />} />
         <Route path="analytics" element={<ManagerAnalyticsAndHardwarePage />} />
       </Routes>
 

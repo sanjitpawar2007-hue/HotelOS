@@ -51,6 +51,7 @@ import {
 } from '@hotelos/shared';
 import { useToast } from '../components/ui/Toast';
 import { playKitchenChime } from '../lib/audioAlert';
+import { recordVerifiedRevenue } from '../lib/platformBilling';
 
 export interface CartEntry {
   menuItem: MenuItem;
@@ -107,6 +108,20 @@ interface DemoPreviewContextValue {
   toggleMenuItemAvailability: (itemId: string) => void;
   addMenuItemPreview: (input: Omit<MenuItem, 'id' | 'restaurantId' | 'sortOrder'>) => void;
   updateMenuItemPrice: (itemId: string, price: number, prepTimeMinutes: number) => void;
+  updateMenuItem: (itemId: string, patch: Partial<Omit<MenuItem, 'id' | 'restaurantId'>>) => void;
+  deleteMenuItem: (itemId: string) => void;
+  addMenuCategory: (input: { name: string; defaultCourse: CourseType }) => void;
+  updateMenuCategory: (
+    categoryId: string,
+    patch: Partial<Pick<MenuCategory, 'name' | 'defaultCourse' | 'isActive'>>,
+  ) => void;
+  submitWaiterOrder: (input: {
+    tableId: string;
+    items: Array<{ menuItemId: string; quantity: number; instructions?: string }>;
+    notes?: string;
+  }) => Order | null;
+  adjustOrderItemQuantity: (orderId: string, itemId: string, delta: number) => void;
+  cancelOrder: (orderId: string, reason: string) => void;
   rotateTableQrPreview: (tableId: string) => void;
   updateRestaurantSettingsPreview: (patch: Partial<Restaurant>) => void;
   addTablePreview: (input: { tableNumber: string; label: string; zone: string; capacity: number }) => void;
@@ -131,7 +146,7 @@ export function DemoPreviewProvider({ children }: { children: React.ReactNode })
   const [activeTableId, setActiveTableId] = useState<string>(DEMO_TABLES[4]!.id); // Table 05
   const [activeGuestSessionId, setActiveGuestSessionId] = useState<string>(DEMO_GUEST_SESSIONS[0]!.id);
 
-  const [categories] = useState<MenuCategory[]>(DEMO_CATEGORIES);
+  const [categories, setCategories] = useState<MenuCategory[]>(DEMO_CATEGORIES);
   const [menuItems, setMenuItems] = useState<MenuItem[]>(DEMO_MENU_ITEMS);
   const [orders, setOrders] = useState<Order[]>(DEMO_ORDERS);
   const [staff, setStaff] = useState<StaffMember[]>(DEMO_STAFF);
@@ -198,39 +213,22 @@ export function DemoPreviewProvider({ children }: { children: React.ReactNode })
 
   const clearCart = useCallback(() => setCart([]), []);
 
-  const placeDemoOrder = useCallback(
-    (specialNotes?: string): Order | null => {
-      if (cart.length === 0) return null;
-      const table = tables.find((t) => t.id === activeTableId) ?? tables[4]!;
-      let session = tableSessions.find(
-        (s) => s.tableId === table.id && (s.status === 'active' || s.status === 'billing'),
-      );
-      if (!session) {
-        const newSession: TableSession = {
-          id: crypto.randomUUID(),
-          restaurantId: activeRestaurant.id,
-          tableId: table.id,
-          sessionCode: `SESS-T${table.tableNumber}-${Math.floor(100 + Math.random() * 899)}`,
-          status: 'active',
-          openedAt: new Date().toISOString(),
-          closedAt: null,
-          guestCount: 1,
-          notes: null,
-        };
-        session = newSession;
-        setTableSessions((prev) => [...prev, newSession]);
-        setTables((prev) =>
-          prev.map((t) => (t.id === table.id ? { ...t, status: 'occupied' } : t)),
-        );
-      }
-
-      const guest = guestSessions.find((g) => g.id === activeGuestSessionId);
-      const guestName = guest?.displayName ?? `Table ${table.tableNumber} Guest`;
+  const buildOrderFromEntries = useCallback(
+    (params: {
+      table: RestaurantTable;
+      sessionId: string;
+      guestSessionId: string | null;
+      guestName: string;
+      entries: CartEntry[];
+      notes?: string;
+      placedByRole: 'guest' | 'waiter';
+    }): Order => {
+      const { table, sessionId, guestSessionId, guestName, entries, notes, placedByRole } = params;
       const orderId = crypto.randomUUID();
       const orderNumber = `ORD-${1045 + orders.length}`;
 
       const byCourse = new Map<CourseType, CartEntry[]>();
-      for (const entry of cart) {
+      for (const entry of entries) {
         const list = byCourse.get(entry.menuItem.courseType) ?? [];
         list.push(entry);
         byCourse.set(entry.menuItem.courseType, list);
@@ -241,11 +239,11 @@ export function DemoPreviewProvider({ children }: { children: React.ReactNode })
       ).length;
 
       const courses: OrderCourse[] = presentCourses.map((courseType) => {
-        const entries = byCourse.get(courseType)!;
+        const courseEntries = byCourse.get(courseType)!;
         const courseId = crypto.randomUUID();
         const initial = getInitialCourseState(courseType, presentCourses);
         const estMins = estimatePrepMinutes({
-          itemPrepMinutes: entries.map((e) => e.menuItem.prepTimeMinutes),
+          itemPrepMinutes: courseEntries.map((e) => e.menuItem.prepTimeMinutes),
           activeKitchenBacklogCount: activeBacklog,
           coursePriorityRank: COURSE_PRIORITY[courseType],
         });
@@ -267,7 +265,7 @@ export function DemoPreviewProvider({ children }: { children: React.ReactNode })
           startedAt: null,
           readyAt: null,
           servedAt: null,
-          items: entries.map((e) => ({
+          items: courseEntries.map((e) => ({
             id: crypto.randomUUID(),
             restaurantId: activeRestaurant.id,
             orderId,
@@ -285,7 +283,7 @@ export function DemoPreviewProvider({ children }: { children: React.ReactNode })
       });
 
       const subtotal = roundMoney(
-        cart.reduce((sum, e) => sum + e.menuItem.price * e.quantity, 0),
+        entries.reduce((sum, e) => sum + e.menuItem.price * e.quantity, 0),
       );
       const breakdown = calculateTaxBreakdown(
         subtotal,
@@ -294,13 +292,13 @@ export function DemoPreviewProvider({ children }: { children: React.ReactNode })
       );
       const maxEta = Math.max(...courses.map((c) => c.estimatedPrepMinutes));
 
-      const createdOrder: Order = {
+      return {
         id: orderId,
         restaurantId: activeRestaurant.id,
         tableId: table.id,
         tableNumber: table.tableNumber,
-        tableSessionId: session.id,
-        guestSessionId: activeGuestSessionId,
+        tableSessionId: sessionId,
+        guestSessionId,
         guestDisplayName: guestName,
         orderNumber,
         status: 'received',
@@ -309,13 +307,67 @@ export function DemoPreviewProvider({ children }: { children: React.ReactNode })
         totalAmount: breakdown.finalAmount,
         estimatedPrepMinutes: maxEta,
         estimatedReadyAt: new Date(Date.now() + maxEta * 60_000).toISOString(),
-        specialNotes: specialNotes?.trim() || null,
+        specialNotes: notes?.trim() || null,
         createdAt: new Date().toISOString(),
         acceptedAt: null,
         readyAt: null,
         servedAt: null,
         courses,
+        placedByRole,
       };
+    },
+    [
+      activeRestaurant.id,
+      activeRestaurant.serviceChargePercent,
+      activeRestaurant.taxRatePercent,
+      orders,
+    ],
+  );
+
+  const ensureActiveSession = useCallback(
+    (table: RestaurantTable): TableSession => {
+      const existing = tableSessions.find(
+        (s) => s.tableId === table.id && (s.status === 'active' || s.status === 'billing'),
+      );
+      if (existing) return existing;
+
+      const newSession: TableSession = {
+        id: crypto.randomUUID(),
+        restaurantId: activeRestaurant.id,
+        tableId: table.id,
+        sessionCode: `SESS-T${table.tableNumber}-${Math.floor(100 + Math.random() * 899)}`,
+        status: 'active',
+        openedAt: new Date().toISOString(),
+        closedAt: null,
+        guestCount: 1,
+        notes: null,
+      };
+      setTableSessions((prev) => [...prev, newSession]);
+      setTables((prev) =>
+        prev.map((t) => (t.id === table.id ? { ...t, status: 'occupied' } : t)),
+      );
+      return newSession;
+    },
+    [activeRestaurant.id, tableSessions],
+  );
+
+  const placeDemoOrder = useCallback(
+    (specialNotes?: string): Order | null => {
+      if (cart.length === 0) return null;
+      const table = tables.find((t) => t.id === activeTableId) ?? tables[4]!;
+      const session = ensureActiveSession(table);
+      const guest = guestSessions.find((g) => g.id === activeGuestSessionId);
+      const guestName = guest?.displayName ?? `Table ${table.tableNumber} Guest`;
+
+      const createdOrder = buildOrderFromEntries({
+        table,
+        sessionId: session.id,
+        guestSessionId: activeGuestSessionId,
+        guestName,
+        entries: cart,
+        notes: specialNotes,
+        placedByRole: 'guest',
+      });
 
       setOrders((prev) => [createdOrder, ...prev]);
       setCart([]);
@@ -323,25 +375,162 @@ export function DemoPreviewProvider({ children }: { children: React.ReactNode })
       if (kdsSoundEnabled) playKitchenChime('order');
       pushToast({
         tone: 'demo',
-        title: `Order ${orderNumber} placed for Table ${table.tableNumber}`,
+        title: `Order ${createdOrder.orderNumber} placed for Table ${table.tableNumber}`,
         description: 'Added to interactive UI Preview state (backend persistence connects in Phase 3–4).',
       });
       return createdOrder;
     },
     [
       activeGuestSessionId,
-      activeRestaurant.id,
-      activeRestaurant.serviceChargePercent,
-      activeRestaurant.taxRatePercent,
       activeTableId,
+      buildOrderFromEntries,
       cart,
+      ensureActiveSession,
       guestSessions,
       kdsSoundEnabled,
-      orders,
       pushToast,
-      tableSessions,
       tables,
     ],
+  );
+
+  const submitWaiterOrder = useCallback(
+    (input: {
+      tableId: string;
+      items: Array<{ menuItemId: string; quantity: number; instructions?: string }>;
+      notes?: string;
+    }): Order | null => {
+      const table = tables.find((t) => t.id === input.tableId);
+      if (!table) return null;
+
+      const entries: CartEntry[] = [];
+      for (const line of input.items) {
+        const menuItem = menuItems.find((m) => m.id === line.menuItemId);
+        if (!menuItem || line.quantity <= 0) continue;
+        entries.push({
+          menuItem,
+          quantity: line.quantity,
+          instructions: line.instructions ?? '',
+        });
+      }
+      if (entries.length === 0) return null;
+
+      const session = ensureActiveSession(table);
+      const waiter = staff.find((s) => s.id === activeWaiterId);
+      const createdOrder = buildOrderFromEntries({
+        table,
+        sessionId: session.id,
+        guestSessionId: null,
+        guestName: `Walk-in at ${table.label} · taken by ${waiter?.fullName ?? 'waiter'}`,
+        entries,
+        notes: input.notes,
+        placedByRole: 'waiter',
+      });
+
+      setOrders((prev) => [createdOrder, ...prev]);
+      if (kdsSoundEnabled) playKitchenChime('order');
+      appendAudit(
+        waiter?.fullName ?? 'Waiter',
+        'waiter',
+        'order.taken_by_waiter_preview',
+        'order',
+        createdOrder.id,
+        { tableId: table.id, lines: entries.length },
+      );
+      pushToast({
+        tone: 'demo',
+        title: `Order ${createdOrder.orderNumber} sent to kitchen`,
+        description: `${table.label} · taken by ${waiter?.fullName ?? 'waiter'}`,
+      });
+      return createdOrder;
+    },
+    [
+      activeWaiterId,
+      appendAudit,
+      buildOrderFromEntries,
+      ensureActiveSession,
+      kdsSoundEnabled,
+      menuItems,
+      pushToast,
+      staff,
+      tables,
+    ],
+  );
+
+  const recalcOrderTotals = useCallback(
+    (order: Order): Order => {
+      const subtotal = roundMoney(
+        order.courses
+          .flatMap((course) => course.items)
+          .reduce((sum, item) => sum + item.unitPriceSnapshot * item.quantity, 0),
+      );
+      const breakdown = calculateTaxBreakdown(
+        subtotal,
+        activeRestaurant.taxRatePercent,
+        activeRestaurant.serviceChargePercent,
+      );
+      return {
+        ...order,
+        subtotal: breakdown.subtotal,
+        taxAmount: breakdown.taxAmount,
+        totalAmount: breakdown.finalAmount,
+        estimatedPrepMinutes: Math.max(0, ...order.courses.map((c) => c.estimatedPrepMinutes)),
+      };
+    },
+    [activeRestaurant.serviceChargePercent, activeRestaurant.taxRatePercent],
+  );
+
+  const adjustOrderItemQuantity = useCallback(
+    (orderId: string, itemId: string, delta: number) => {
+      setOrders((prev) =>
+        prev.map((order) => {
+          if (order.id !== orderId || order.status === 'cancelled') return order;
+          let changed = false;
+          const nextCourses = order.courses
+            .map((course) => ({
+              ...course,
+              items: course.items
+                .map((item) => {
+                  if (item.id !== itemId) return item;
+                  changed = true;
+                  return { ...item, quantity: Math.max(0, item.quantity + delta) };
+                })
+                .filter((item) => item.quantity > 0),
+            }))
+            .filter((course) => course.items.length > 0);
+
+          if (!changed || nextCourses.length === 0) return order;
+          return recalcOrderTotals({ ...order, courses: nextCourses });
+        }),
+      );
+    },
+    [recalcOrderTotals],
+  );
+
+  const cancelOrder = useCallback(
+    (orderId: string, reason: string) => {
+      const trimmedReason = reason.trim() || 'Cancelled by staff';
+      setOrders((prev) =>
+        prev.map((order) =>
+          order.id === orderId && order.status !== 'cancelled'
+            ? {
+                ...order,
+                status: 'cancelled',
+                cancelledAt: new Date().toISOString(),
+                cancellationReason: trimmedReason,
+              }
+            : order,
+        ),
+      );
+      appendAudit('Waiter', 'waiter', 'order.cancelled_preview', 'order', orderId, {
+        reason: trimmedReason,
+      });
+      pushToast({
+        tone: 'warning',
+        title: 'Order cancelled',
+        description: `${trimmedReason} · removed from kitchen queue and table bill.`,
+      });
+    },
+    [appendAudit, pushToast],
   );
 
   const releaseCourse = useCallback(
@@ -535,23 +724,71 @@ export function DemoPreviewProvider({ children }: { children: React.ReactNode })
 
   const assignWaiterToTable = useCallback(
     (tableId: string, waiterId: string) => {
-      setWaiterAssignments((prev) =>
-        prev.map((a) => (a.tableId === tableId ? { ...a, waiterMemberId: waiterId } : a)),
-      );
+      const table = tables.find((t) => t.id === tableId);
+      const waiter = staff.find((s) => s.id === waiterId) ?? null;
+
+      setWaiterAssignments((prev) => {
+        const existing = prev.find((a) => a.tableId === tableId && a.isPrimary);
+        if (!existing) {
+          if (!waiterId) return prev;
+          const created: WaiterAssignment = {
+            id: crypto.randomUUID(),
+            restaurantId: activeRestaurant.id,
+            tableId,
+            waiterMemberId: waiterId,
+            shiftLabel: 'General shift',
+            isPrimary: true,
+            isActive: true,
+          };
+          return [...prev, created];
+        }
+        return prev.map((a) =>
+          a.id === existing.id
+            ? { ...a, waiterMemberId: waiterId, isActive: Boolean(waiterId) }
+            : a,
+        );
+      });
+
       setStaff((prev) =>
         prev.map((s) => {
           if (s.roleCode !== 'waiter') return s;
           const without = s.assignedTableIds.filter((id) => id !== tableId);
-          return s.id === waiterId ? { ...s, assignedTableIds: [...without, tableId] } : { ...s, assignedTableIds: without };
+          return s.id === waiterId
+            ? { ...s, assignedTableIds: [...without, tableId] }
+            : { ...s, assignedTableIds: without };
         }),
       );
+
+      // Open calls follow the table, so the new waiter is alerted immediately.
+      setServiceRequests((prev) =>
+        prev.map((r) =>
+          r.tableId === tableId && r.status !== 'completed'
+            ? {
+                ...r,
+                assignedWaiterId: waiterId || null,
+                assignedWaiterName: waiter?.fullName ?? 'Unassigned',
+              }
+            : r,
+        ),
+      );
+
+      appendAudit('Meera Nair', 'manager', 'waiter.table_assigned', 'table', tableId, {
+        waiterId: waiterId || null,
+        waiterName: waiter?.fullName ?? null,
+      });
       pushToast({
-        tone: 'demo',
-        title: 'Waiter table assignment updated',
-        description: 'Preview routing updated for future requests.',
+        tone: waiter ? 'info' : 'warning',
+        title: waiter
+          ? `${table?.label ?? 'Table'} → ${waiter.fullName}`
+          : `${table?.label ?? 'Table'} has no waiter`,
+        description: waiter
+          ? waiter.isOnline
+            ? 'Guests who tap Call Waiter will alert this waiter only.'
+            : `${waiter.fullName} is offline — the call waits in their list until they are back on duty.`
+          : 'Calls from this table show as unassigned until you pick a waiter.',
       });
     },
-    [pushToast],
+    [activeRestaurant.id, appendAudit, pushToast, staff, tables],
   );
 
   const toggleMenuItemAvailability = useCallback(
@@ -600,6 +837,68 @@ export function DemoPreviewProvider({ children }: { children: React.ReactNode })
       });
     },
     [pushToast],
+  );
+
+  const updateMenuItem = useCallback(
+    (itemId: string, patch: Partial<Omit<MenuItem, 'id' | 'restaurantId'>>) => {
+      setMenuItems((prev) =>
+        prev.map((item) => (item.id === itemId ? { ...item, ...patch } : item)),
+      );
+    },
+    [],
+  );
+
+  const deleteMenuItem = useCallback(
+    (itemId: string) => {
+      const item = menuItems.find((m) => m.id === itemId);
+      setMenuItems((prev) => prev.filter((m) => m.id !== itemId));
+      pushToast({
+        tone: 'demo',
+        title: item ? `${item.name} removed from the menu` : 'Dish removed from the menu',
+        description: 'Guests will no longer see this dish in the digital menu.',
+      });
+    },
+    [menuItems, pushToast],
+  );
+
+  const addMenuCategory = useCallback(
+    (input: { name: string; defaultCourse: CourseType }) => {
+      const name = input.name.trim();
+      if (!name) return;
+      if (categories.some((c) => c.name.toLowerCase() === name.toLowerCase())) {
+        pushToast({ tone: 'warning', title: `A category named “${name}” already exists` });
+        return;
+      }
+      const category: MenuCategory = {
+        id: crypto.randomUUID(),
+        restaurantId: activeRestaurant.id,
+        name,
+        slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
+        defaultCourse: input.defaultCourse,
+        sortOrder: categories.length + 1,
+        isActive: true,
+      };
+      setCategories((prev) => [...prev, category]);
+      appendAudit('Manager', 'manager', 'menu_category.created_preview', 'menu_category', category.id, {
+        name,
+      });
+      pushToast({ tone: 'demo', title: `Category “${name}” added` });
+    },
+    [activeRestaurant.id, appendAudit, categories, pushToast],
+  );
+
+  const updateMenuCategory = useCallback(
+    (
+      categoryId: string,
+      patch: Partial<Pick<MenuCategory, 'name' | 'defaultCourse' | 'isActive'>>,
+    ) => {
+      setCategories((prev) =>
+        prev.map((category) =>
+          category.id === categoryId ? { ...category, ...patch } : category,
+        ),
+      );
+    },
+    [],
   );
 
   const rotateTableQrPreview = useCallback(
@@ -715,6 +1014,29 @@ export function DemoPreviewProvider({ children }: { children: React.ReactNode })
         setBills((prev) =>
           prev.map((b) => (b.id === billId ? { ...b, status: 'paid' } : b)),
         );
+
+        // Feed the verified payment into the platform's revenue ledger. The
+        // monthly 5% job reads only from there. `bill:<id>` keeps this
+        // idempotent, and failures never block the POS flow.
+        void recordVerifiedRevenue({
+          hotelId: activeRestaurant.id,
+          amount: payment.amount,
+          currency: 'INR',
+          source: 'pos',
+          occurredAt: payment.verifiedAt ?? payment.createdAt,
+          externalRef: `bill:${billId}`,
+          metadata: {
+            bill_id: billId,
+            table_session_id: bill.tableSessionId,
+            method,
+            provider_reference: payment.providerReference,
+          },
+        }).catch((err: unknown) => {
+          console.warn(
+            '[billing] verified revenue was not recorded:',
+            err instanceof Error ? err.message : err,
+          );
+        });
       }
       pushToast({
         tone: 'demo',
@@ -907,6 +1229,13 @@ export function DemoPreviewProvider({ children }: { children: React.ReactNode })
       toggleMenuItemAvailability,
       addMenuItemPreview,
       updateMenuItemPrice,
+      updateMenuItem,
+      deleteMenuItem,
+      addMenuCategory,
+      updateMenuCategory,
+      submitWaiterOrder,
+      adjustOrderItemQuantity,
+      cancelOrder,
       rotateTableQrPreview,
       updateRestaurantSettingsPreview,
       addTablePreview,
@@ -954,6 +1283,13 @@ export function DemoPreviewProvider({ children }: { children: React.ReactNode })
       toggleMenuItemAvailability,
       addMenuItemPreview,
       updateMenuItemPrice,
+      updateMenuItem,
+      deleteMenuItem,
+      addMenuCategory,
+      updateMenuCategory,
+      submitWaiterOrder,
+      adjustOrderItemQuantity,
+      cancelOrder,
       rotateTableQrPreview,
       updateRestaurantSettingsPreview,
       addTablePreview,

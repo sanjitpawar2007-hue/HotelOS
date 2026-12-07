@@ -1,0 +1,25 @@
+# HotelOS — Supabase project configuration (billing functions)
+# Local run:  supabase functions serve --env-file ./supabase/.env.local
+# Deploy:     supabase functions deploy billing-onboard billing-monthly billing-webhook
+
+project_id = "ikajmxkxbfgmzzifegkv"
+
+# Called from an authenticated hotel owner (manager billing screen).
+[functions.billing-onboard]
+verify_jwt = true
+
+# Called from the app when a manager verifies a guest payment.
+[functions.billing-revenue]
+verify_jwt = true
+
+# Called from the manager billing screen (owner-only, read-only preview).
+[functions.billing-preview]
+verify_jwt = true
+
+# Called by pg_cron / an external scheduler. Authenticated with x-cron-secret.
+[functions.billing-monthly]
+verify_jwt = false
+
+# Called by Razorpay. Authenticated with the Razorpay webhook signature.
+[functions.billing-webhook]
+verify_jwt = false
